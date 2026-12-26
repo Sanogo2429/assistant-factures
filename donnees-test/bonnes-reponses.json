@@ -1,0 +1,434 @@
+[
+  {
+    "fichier": "facture-01.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Papeterie Lumière",
+    "numero": "PL-2026-0141",
+    "date": "2026-02-10",
+    "numeroBonCommande": "BC-2026-001",
+    "montantHt": 248.50,
+    "montantTva": 49.70,
+    "montantTtc": 298.20,
+    "alertesAttendues": [
+      "Doublon"
+    ]
+  },
+  {
+    "fichier": "facture-02.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Papeterie Lumière",
+    "numero": "PL-2026-0158",
+    "date": "2026-02-17",
+    "numeroBonCommande": "BC-2026-002",
+    "montantHt": 1120.00,
+    "montantTva": 224.00,
+    "montantTtc": 1344.00,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-03.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Électricité Morel SARL",
+    "numero": "FA26-0087",
+    "date": "2026-02-24",
+    "numeroBonCommande": "BC-2026-003",
+    "montantHt": 3450.00,
+    "montantTva": 690.00,
+    "montantTtc": 4140.00,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-04.pdf",
+    "modele": "A",
+    "scan": true,
+    "fournisseur": "Électricité Morel SARL",
+    "numero": "FA26-0093",
+    "date": "2026-03-03",
+    "numeroBonCommande": "BC-2026-004",
+    "montantHt": 890.75,
+    "montantTva": 178.15,
+    "montantTtc": 1068.90,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-05.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Papeterie Lumière",
+    "numero": "PL-2026-0141",
+    "date": "2026-02-10",
+    "numeroBonCommande": "BC-2026-001",
+    "montantHt": 248.50,
+    "montantTva": 49.70,
+    "montantTtc": 298.20,
+    "alertesAttendues": [
+      "Doublon"
+    ]
+  },
+  {
+    "fichier": "facture-06.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Papeterie Lumière",
+    "numero": "PL-2026-01581",
+    "date": "2026-03-17",
+    "numeroBonCommande": "BC-2026-002",
+    "montantHt": 1120.00,
+    "montantTva": 224.00,
+    "montantTtc": 1354.00,
+    "alertesAttendues": [
+      "TotalIncoherent"
+    ]
+  },
+  {
+    "fichier": "facture-07.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Électricité Morel SARL",
+    "numero": "FA26-00872",
+    "date": "2026-03-24",
+    "numeroBonCommande": "BC-2026-003",
+    "montantHt": 3535.30,
+    "montantTva": 707.06,
+    "montantTtc": 4242.36,
+    "alertesAttendues": [
+      "EcartMontant"
+    ]
+  },
+  {
+    "fichier": "facture-08.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Électricité Morel SARL",
+    "numero": "FA26-00933",
+    "date": "2026-03-31",
+    "numeroBonCommande": "BC-2026-901",
+    "montantHt": 890.75,
+    "montantTva": 178.15,
+    "montantTtc": 1068.90,
+    "alertesAttendues": [
+      "BonInconnu"
+    ]
+  },
+  {
+    "fichier": "facture-09.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Papeterie Lumière",
+    "numero": "PL-2026-01584",
+    "date": "2026-02-06",
+    "numeroBonCommande": null,
+    "montantHt": 1120.00,
+    "montantTva": 224.00,
+    "montantTtc": 1344.00,
+    "alertesAttendues": [
+      "BonAbsent"
+    ]
+  },
+  {
+    "fichier": "facture-10.pdf",
+    "modele": "A",
+    "scan": false,
+    "fournisseur": "Électricité Morel SARL",
+    "numero": "FA26-00875",
+    "date": "2026-02-13",
+    "numeroBonCommande": "BC-2026-005",
+    "montantHt": 600.00,
+    "montantTva": 120.00,
+    "montantTtc": 720.00,
+    "alertesAttendues": [
+      "MauvaisFournisseur"
+    ]
+  },
+  {
+    "fichier": "facture-11.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Nettoyage Clairval",
+    "numero": "2026/0312",
+    "date": "2026-02-21",
+    "numeroBonCommande": "BC-2026-005",
+    "montantHt": 600.00,
+    "montantTva": 120.00,
+    "montantTtc": 720.00,
+    "alertesAttendues": [
+      "Doublon"
+    ]
+  },
+  {
+    "fichier": "facture-12.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Nettoyage Clairval",
+    "numero": "2026/0345",
+    "date": "2026-02-28",
+    "numeroBonCommande": "BC-2026-006",
+    "montantHt": 600.00,
+    "montantTva": 120.00,
+    "montantTtc": 720.00,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-13.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Transports Vasseur & Fils",
+    "numero": "TV-20260045",
+    "date": "2026-03-07",
+    "numeroBonCommande": "BC-2026-007",
+    "montantHt": 1875.40,
+    "montantTva": 375.08,
+    "montantTtc": 2250.48,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-14.pdf",
+    "modele": "B",
+    "scan": true,
+    "fournisseur": "Transports Vasseur & Fils",
+    "numero": "TV-20260052",
+    "date": "2026-03-14",
+    "numeroBonCommande": "BC-2026-008",
+    "montantHt": 432.10,
+    "montantTva": 86.42,
+    "montantTtc": 518.52,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-15.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Nettoyage Clairval",
+    "numero": "2026/0312",
+    "date": "2026-02-21",
+    "numeroBonCommande": "BC-2026-005",
+    "montantHt": 600.00,
+    "montantTva": 120.00,
+    "montantTtc": 720.00,
+    "alertesAttendues": [
+      "Doublon"
+    ]
+  },
+  {
+    "fichier": "facture-16.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Nettoyage Clairval",
+    "numero": "2026/03451",
+    "date": "2026-03-28",
+    "numeroBonCommande": "BC-2026-006",
+    "montantHt": 600.00,
+    "montantTva": 120.00,
+    "montantTtc": 730.00,
+    "alertesAttendues": [
+      "TotalIncoherent"
+    ]
+  },
+  {
+    "fichier": "facture-17.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Transports Vasseur & Fils",
+    "numero": "TV-202600452",
+    "date": "2026-04-04",
+    "numeroBonCommande": "BC-2026-007",
+    "montantHt": 1960.70,
+    "montantTva": 392.14,
+    "montantTtc": 2352.84,
+    "alertesAttendues": [
+      "EcartMontant"
+    ]
+  },
+  {
+    "fichier": "facture-18.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Transports Vasseur & Fils",
+    "numero": "TV-202600523",
+    "date": "2026-02-10",
+    "numeroBonCommande": "BC-2026-911",
+    "montantHt": 432.10,
+    "montantTva": 86.42,
+    "montantTtc": 518.52,
+    "alertesAttendues": [
+      "BonInconnu"
+    ]
+  },
+  {
+    "fichier": "facture-19.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Nettoyage Clairval",
+    "numero": "2026/03454",
+    "date": "2026-02-17",
+    "numeroBonCommande": null,
+    "montantHt": 600.00,
+    "montantTva": 120.00,
+    "montantTtc": 720.00,
+    "alertesAttendues": [
+      "BonAbsent"
+    ]
+  },
+  {
+    "fichier": "facture-20.pdf",
+    "modele": "B",
+    "scan": false,
+    "fournisseur": "Transports Vasseur & Fils",
+    "numero": "TV-202600455",
+    "date": "2026-02-24",
+    "numeroBonCommande": "BC-2026-001",
+    "montantHt": 248.50,
+    "montantTva": 49.70,
+    "montantTtc": 298.20,
+    "alertesAttendues": [
+      "MauvaisFournisseur"
+    ]
+  },
+  {
+    "fichier": "facture-21.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Informatique Boréale",
+    "numero": "INV-7781",
+    "date": "2026-03-04",
+    "numeroBonCommande": "BC-2026-009",
+    "montantHt": 5290.00,
+    "montantTva": 1058.00,
+    "montantTtc": 6348.00,
+    "alertesAttendues": [
+      "Doublon"
+    ]
+  },
+  {
+    "fichier": "facture-22.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Informatique Boréale",
+    "numero": "INV-7802",
+    "date": "2026-03-11",
+    "numeroBonCommande": "BC-2026-010",
+    "montantHt": 149.90,
+    "montantTva": 29.98,
+    "montantTtc": 179.88,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-23.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Traiteur Les Saveurs",
+    "numero": "T2026-55",
+    "date": "2026-03-18",
+    "numeroBonCommande": "BC-2026-011",
+    "montantHt": 765.00,
+    "montantTva": 76.50,
+    "montantTtc": 841.50,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-24.pdf",
+    "modele": "C",
+    "scan": true,
+    "fournisseur": "Menuiserie Tillier",
+    "numero": "10427",
+    "date": "2026-03-25",
+    "numeroBonCommande": "BC-2026-012",
+    "montantHt": 2340.00,
+    "montantTva": 468.00,
+    "montantTtc": 2808.00,
+    "alertesAttendues": []
+  },
+  {
+    "fichier": "facture-25.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Informatique Boréale",
+    "numero": "INV-7781",
+    "date": "2026-03-04",
+    "numeroBonCommande": "BC-2026-009",
+    "montantHt": 5290.00,
+    "montantTva": 1058.00,
+    "montantTtc": 6348.00,
+    "alertesAttendues": [
+      "Doublon"
+    ]
+  },
+  {
+    "fichier": "facture-26.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Informatique Boréale",
+    "numero": "INV-78021",
+    "date": "2026-02-07",
+    "numeroBonCommande": "BC-2026-010",
+    "montantHt": 149.90,
+    "montantTva": 29.98,
+    "montantTtc": 189.88,
+    "alertesAttendues": [
+      "TotalIncoherent"
+    ]
+  },
+  {
+    "fichier": "facture-27.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Traiteur Les Saveurs",
+    "numero": "T2026-552",
+    "date": "2026-02-14",
+    "numeroBonCommande": "BC-2026-011",
+    "montantHt": 850.30,
+    "montantTva": 85.03,
+    "montantTtc": 935.33,
+    "alertesAttendues": [
+      "EcartMontant"
+    ]
+  },
+  {
+    "fichier": "facture-28.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Menuiserie Tillier",
+    "numero": "104273",
+    "date": "2026-02-21",
+    "numeroBonCommande": "BC-2026-921",
+    "montantHt": 2340.00,
+    "montantTva": 468.00,
+    "montantTtc": 2808.00,
+    "alertesAttendues": [
+      "BonInconnu"
+    ]
+  },
+  {
+    "fichier": "facture-29.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Informatique Boréale",
+    "numero": "INV-78024",
+    "date": "2026-02-28",
+    "numeroBonCommande": null,
+    "montantHt": 149.90,
+    "montantTva": 29.98,
+    "montantTtc": 179.88,
+    "alertesAttendues": [
+      "BonAbsent"
+    ]
+  },
+  {
+    "fichier": "facture-30.pdf",
+    "modele": "C",
+    "scan": false,
+    "fournisseur": "Traiteur Les Saveurs",
+    "numero": "T2026-555",
+    "date": "2026-03-07",
+    "numeroBonCommande": "BC-2026-006",
+    "montantHt": 600.00,
+    "montantTva": 60.00,
+    "montantTtc": 660.00,
+    "alertesAttendues": [
+      "MauvaisFournisseur"
+    ]
+  }
+]

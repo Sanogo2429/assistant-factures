@@ -2,4 +2,7 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Lecture\Lecture.Api\Lecture.Api.csproj" />
+  </ItemGroup>
 </Project>

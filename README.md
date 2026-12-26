@@ -24,6 +24,34 @@ dotnet tool restore
 dotnet ef migrations add NomDeLaMigration -p src/Factures/Factures.Infrastructure -s src/Factures/Factures.Api -o Persistance/Migrations
 ```
 
+## Lecture des factures
+
+- **LecteurLocal** (par défaut) lit le texte des PDF. Rien ne sort du PC. Il ne lit ni les scans ni les photos :
+  leurs champs restent vides, à compléter à la main.
+- **LecteurClaude** lit les scans et les photos avec l'API Anthropic. Il ne sert que si `.env` contient
+  **à la fois** `LECTEUR=Claude` et `ANTHROPIC_API_KEY`. Ces documents sont alors envoyés à Anthropic, et l'API est payante.
+  **Il n'a été testé qu'avec des réponses simulées, jamais avec une vraie clé.**
+
+Mesurer la lecture sur les 30 fausses factures, depuis `backend/` :
+
+```
+dotnet run --project outils/MesureLecture -- ../donnees-test
+```
+
+Résultat de LecteurLocal (un champ faux est plus grave qu'un champ vide) :
+
+| Factures | Justes | Faux | Vides |
+|---|---|---|---|
+| Modèles A et B, utilisés pour écrire les règles (18) | 100 % | 0 % | 0 % |
+| **Modèle C, jamais utilisé pour les règles (9)** | **16 %** | **0 %** | **84 %** |
+| Scans (3) | 0 % | 0 % | 100 % |
+
+Le modèle C est le seul indice de ce que donnerait une facture inconnue. N'adaptez pas les règles à ce modèle :
+son score ne voudrait plus rien dire.
+
+L'outil lit les variables d'environnement, pas `.env`. Pour recréer les factures (Windows seulement) :
+`dotnet run --project outils/GenerateurFactures -- ../donnees-test`.
+
 ## Version de .NET
 
 Le projet utilise **.NET 9**, pour rester compatible avec Visual Studio 2022 (17.13).
