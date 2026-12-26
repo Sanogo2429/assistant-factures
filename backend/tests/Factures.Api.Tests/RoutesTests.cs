@@ -316,7 +316,7 @@ public class RoutesTests
             await Program.PreparerDeveloppementAsync(api);
         });
 
-        Assert.Contains("/api/factures/{id}/validation", await dev.GetStringAsync("/swagger/v1/swagger.json"));
+        VerifierCodesAnnonces(JsonNode.Parse(await dev.GetStringAsync("/swagger/v1/swagger.json"))!["paths"]!.AsObject());
         Assert.Equal(12, JsonNode.Parse(await dev.GetStringAsync("/api/bons-commande"))!.AsArray().Count);
 
         var react = await DemanderCorsAsync(dev, "http://localhost:5173");
@@ -331,5 +331,29 @@ public class RoutesTests
         // Aucune migration : les tables n'existent pas, PostgreSQL renvoie une vraie erreur.
         using var http = await _api.DemarrerAsync("Test", _ => Task.CompletedTask);
         await ProblemeAsync(await http.GetAsync("/api/factures"), HttpStatusCode.InternalServerError, "Erreur du serveur");
+    }
+
+    private static void VerifierCodesAnnonces(JsonObject routes)
+    {
+        var annonces = routes
+            .SelectMany(route => route.Value!.AsObject().Select(methode =>
+                $"{methode.Key.ToUpperInvariant()} {route.Key} : "
+                + string.Join(' ', methode.Value!["responses"]!.AsObject().Select(r => r.Key).Order())))
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(
+            [
+                "GET /api/bons-commande : 200 500",
+                "GET /api/factures : 200 400 500",
+                "GET /api/factures/export : 200 500",
+                "GET /api/factures/{id} : 200 404 500",
+                "GET /api/factures/{id}/document : 200 404 500",
+                "POST /api/bons-commande/import : 200 400 409 500",
+                "POST /api/factures : 201 400 500 503",
+                "POST /api/factures/{id}/rejet : 200 400 404 409 500",
+                "POST /api/factures/{id}/validation : 200 400 404 409 500",
+                "PUT /api/factures/{id} : 200 400 404 409 500"
+            ],
+            annonces);
     }
 }
