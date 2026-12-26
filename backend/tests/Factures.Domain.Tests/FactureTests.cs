@@ -11,6 +11,18 @@ public class FactureTests
         Assert.Equal(StatutFacture.AVerifier, Exemples.Facture().Statut);
 
     [Fact]
+    public void L_heure_est_en_UTC_a_la_microseconde_comme_dans_la_base()
+    {
+        var heureDeParis = new DateTimeOffset(2026, 3, 10, 10, 30, 0, TimeSpan.FromHours(1)).AddTicks(1234567);
+
+        var facture = new Facture(
+            Exemples.Donnees, new DocumentOrigine("f.pdf", "application/pdf", "cle"), heureDeParis);
+
+        Assert.Equal(Exemples.Maintenant.AddTicks(1234560), facture.DeposeeLe);
+        Assert.Equal(TimeSpan.Zero, facture.DeposeeLe.Offset);
+    }
+
+    [Fact]
     public void Valider_sans_alerte_ne_demande_pas_de_motif()
     {
         var facture = Exemples.Facture();
@@ -145,10 +157,10 @@ public class FactureTests
         }
         var statut = facture.Statut;
 
-        Assert.Throws<RegleMetierException>(() => facture.Corriger(Exemples.Donnees));
-        Assert.Throws<RegleMetierException>(() => facture.Controler(Exemples.SansAnomalie));
-        Assert.Throws<RegleMetierException>(() => facture.Valider(Exemples.SansAnomalie, "x", Exemples.Maintenant));
-        Assert.Throws<RegleMetierException>(() => facture.Rejeter("x", Exemples.Maintenant));
+        Assert.Throws<FactureDejaTraiteeException>(() => facture.Corriger(Exemples.Donnees));
+        Assert.Throws<FactureDejaTraiteeException>(() => facture.Controler(Exemples.SansAnomalie));
+        Assert.Throws<FactureDejaTraiteeException>(() => facture.Valider(Exemples.SansAnomalie, "x", Exemples.Maintenant));
+        Assert.Throws<FactureDejaTraiteeException>(() => facture.Rejeter("x", Exemples.Maintenant));
         Assert.Equal(statut, facture.Statut);
     }
 

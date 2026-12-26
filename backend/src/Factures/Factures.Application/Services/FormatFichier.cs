@@ -11,6 +11,15 @@ public static class FormatFichier
     private static readonly byte[] SignaturePng = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
     private static readonly byte[] SignatureJpeg = [0xFF, 0xD8, 0xFF];
 
+    /// <summary>Permet de refuser un fichier trop gros avant de le charger en mémoire.</summary>
+    public static void VerifierTaille(long octets)
+    {
+        if (octets > TailleMax)
+        {
+            throw new FichierRefuseException("Le fichier dépasse 10 Mo.");
+        }
+    }
+
     /// <summary>Renvoie le type réel du fichier, ou refuse le fichier.</summary>
     public static string Verifier(byte[] contenu)
     {
@@ -18,10 +27,7 @@ public static class FormatFichier
         {
             throw new FichierRefuseException("Le fichier est vide.");
         }
-        if (contenu.Length > TailleMax)
-        {
-            throw new FichierRefuseException("Le fichier dépasse 10 Mo.");
-        }
+        VerifierTaille(contenu.Length);
 
         ReadOnlySpan<byte> octets = contenu;
         if (octets.StartsWith("%PDF-"u8))

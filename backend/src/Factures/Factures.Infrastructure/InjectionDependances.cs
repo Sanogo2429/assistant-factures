@@ -19,4 +19,11 @@ public static class InjectionDependances
         services.AddSingleton<IStockageDocuments>(new StockageDisque(dossierDocuments));
         return services;
     }
+
+    /// <summary>Crée ou met à jour les tables.</summary>
+    public static async Task AppliquerMigrationsAsync(this IServiceProvider services)
+    {
+        await using var portee = services.CreateAsyncScope();
+        await portee.ServiceProvider.GetRequiredService<FacturesDbContext>().Database.MigrateAsync();
+    }
 }

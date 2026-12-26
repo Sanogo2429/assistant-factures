@@ -8,7 +8,7 @@ public sealed class Facture
     {
         Id = Guid.CreateVersion7();
         Document = document;
-        DeposeeLe = deposeeLe.ToUniversalTime();
+        DeposeeLe = Horodater(deposeeLe);
         Statut = StatutFacture.AVerifier;
         Donnees = donnees;
         CleFournisseur = CleComparaison.Fournisseur(donnees.Fournisseur);
@@ -102,14 +102,23 @@ public sealed class Facture
         Statut = statut;
         // PostgreSQL refuse le caractère nul dans un texte.
         Motif = string.IsNullOrWhiteSpace(motif) ? null : motif.Replace("\0", "").Trim();
-        DecideeLe = maintenant.ToUniversalTime();
+        DecideeLe = Horodater(maintenant);
+    }
+
+    /// <summary>
+    /// Heure UTC, à la microseconde comme PostgreSQL : sinon, l'heure relue diffère de celle d'origine.
+    /// </summary>
+    private static DateTimeOffset Horodater(DateTimeOffset instant)
+    {
+        var utc = instant.ToUniversalTime();
+        return utc.AddTicks(-(utc.Ticks % TimeSpan.TicksPerMicrosecond));
     }
 
     private void ExigerAVerifier()
     {
         if (Statut != StatutFacture.AVerifier)
         {
-            throw new RegleMetierException("Cette facture a déjà été traitée : elle ne peut plus être modifiée.");
+            throw new FactureDejaTraiteeException();
         }
     }
 }

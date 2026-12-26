@@ -92,6 +92,56 @@ public class PersistanceTests(BasePostgres bd)
     }
 
     [Fact]
+    public async Task Rejeter_un_doublon_recalcule_les_alertes_de_l_autre_facture()
+    {
+        var donnees = Donnees();
+        var origine = await DeposerAsync(donnees);
+        var copie = await DeposerAsync(donnees);
+        Assert.Contains(TypeAlerte.Doublon, await AlertesAsync(origine.Id));
+
+        await bd.ExecuterAsync<RejeterFacture, FactureDetailDto>(
+            r => r.ExecuterAsync(copie.Id, copie.Version, "Déposée deux fois", Ct));
+
+        Assert.Equal([TypeAlerte.BonAbsent], await AlertesAsync(origine.Id));
+    }
+
+    [Fact]
+    public async Task Corriger_un_doublon_recalcule_les_alertes_des_anciennes_et_des_nouvelles_semblables()
+    {
+        var (donneesA, donneesB) = (Donnees(), Donnees());
+        var a = await DeposerAsync(donneesA);
+        var b = await DeposerAsync(donneesB);
+        var copieDeA = await DeposerAsync(donneesA);
+
+        await CorrigerAsync(copieDeA, donneesB);
+
+        Assert.DoesNotContain(TypeAlerte.Doublon, await AlertesAsync(a.Id));
+        Assert.Contains(TypeAlerte.Doublon, await AlertesAsync(b.Id));
+        Assert.Contains(TypeAlerte.Doublon, await AlertesAsync(copieDeA.Id));
+    }
+
+    [Fact]
+    public async Task Importer_un_bon_recalcule_toutes_les_factures_a_verifier_mais_pas_les_autres()
+    {
+        var numeroBon = $"BC-{Guid.NewGuid():N}";
+        var a = await DeposerAsync(Donnees() with { NumeroBonCommande = numeroBon });
+        var b = await DeposerAsync(Donnees() with { NumeroBonCommande = numeroBon.ToLowerInvariant() });
+        var validee = await DeposerAsync(Donnees() with { NumeroBonCommande = numeroBon });
+        await bd.ExecuterAsync<ValiderFacture, FactureDetailDto>(
+            v => v.ExecuterAsync(validee.Id, validee.Version, "Bon à venir", Ct));
+
+        await bd.ExecuterAsync<ImporterBonsCommande, ResultatImportDto>(i => i.ExecuterAsync(
+            Encoding.UTF8.GetBytes($"numero;fournisseur;montant_ht\n{numeroBon};Electricite Dupont;1234,56"), Ct));
+
+        Assert.Empty(await AlertesAsync(a.Id));
+        Assert.Empty(await AlertesAsync(b.Id));
+        Assert.Equal([TypeAlerte.BonInconnu], await AlertesAsync(validee.Id));
+    }
+
+    private async Task<TypeAlerte[]> AlertesAsync(Guid id) =>
+        [.. (await ObtenirAsync(id)).Alertes.Select(a => a.Type)];
+
+    [Fact]
     public async Task Si_l_enregistrement_echoue_le_document_est_supprime_du_disque()
     {
         // La base elle-même refuse cette facture, au moment de l'enregistrement.
