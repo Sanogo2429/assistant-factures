@@ -10,6 +10,14 @@ Un humain valide avant l'export.
 **Il n'y a pas de connexion utilisateur.** Toute personne qui accède à l'application voit et valide
 tout, et on ne sait pas qui a validé une facture. N'utilisez donc que de **fausses factures**.
 
+## Version de .NET
+
+Le projet utilise **.NET 9**, pour rester compatible avec Visual Studio 2022 (17.13).
+.NET 9 **n'est plus supporté depuis novembre 2026** : il ne reçoit plus de correctifs de sécurité.
+Une migration vers **.NET 10** est prévue ; elle demande Visual Studio 2026.
+
+Le fichier `backend/global.json` fixe le SDK 9.0.203. Lancez les commandes `dotnet` depuis `backend/`.
+
 ## Limites connues
 
 - **Pas de contrôle du cumul sur un bon de commande.** Chaque facture est comparée seule à son bon.
