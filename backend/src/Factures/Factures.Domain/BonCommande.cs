@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Factures.Domain;
 
 public sealed class BonCommande
@@ -6,6 +8,21 @@ public sealed class BonCommande
     {
         CleNumero = CleComparaison.Numero(numero)
             ?? throw new RegleMetierException("Le numéro du bon de commande est obligatoire.");
+        Id = Guid.CreateVersion7();
+        Numero = numero.Trim();
+        Modifier(fournisseur, montantHt);
+    }
+
+    public Guid Id { get; private set; }
+    public string Numero { get; private set; }
+    public string CleNumero { get; private set; }
+    public string Fournisseur { get; private set; }
+    public decimal MontantHt { get; private set; }
+
+    /// <summary>Met à jour le bon. Son numéro ne change jamais : c'est lui qui l'identifie.</summary>
+    [MemberNotNull(nameof(Fournisseur))]
+    public void Modifier(string fournisseur, decimal montantHt)
+    {
         if (CleComparaison.Fournisseur(fournisseur) is null)
         {
             throw new RegleMetierException("Le fournisseur du bon de commande est obligatoire.");
@@ -15,15 +32,7 @@ public sealed class BonCommande
             throw new RegleMetierException("Le montant du bon de commande ne peut pas être négatif.");
         }
 
-        Id = Guid.CreateVersion7();
-        Numero = numero.Trim();
         Fournisseur = fournisseur.Trim();
         MontantHt = montantHt;
     }
-
-    public Guid Id { get; private set; }
-    public string Numero { get; private set; }
-    public string CleNumero { get; private set; }
-    public string Fournisseur { get; private set; }
-    public decimal MontantHt { get; private set; }
 }
