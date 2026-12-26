@@ -23,6 +23,10 @@ public sealed class Facture
     }
 
     public Guid Id { get; private set; }
+
+    /// <summary>Change à chaque enregistrement. Sert à repérer deux modifications simultanées.</summary>
+    public uint Version { get; private set; }
+
     public DonneesFacture Donnees { get; private set; }
     public DocumentOrigine Document { get; private set; }
     public DateTimeOffset DeposeeLe { get; private set; }
@@ -96,7 +100,8 @@ public sealed class Facture
     private void Decider(StatutFacture statut, string? motif, DateTimeOffset maintenant)
     {
         Statut = statut;
-        Motif = string.IsNullOrWhiteSpace(motif) ? null : motif.Trim();
+        // PostgreSQL refuse le caractère nul dans un texte.
+        Motif = string.IsNullOrWhiteSpace(motif) ? null : motif.Replace("\0", "").Trim();
         DecideeLe = maintenant.ToUniversalTime();
     }
 

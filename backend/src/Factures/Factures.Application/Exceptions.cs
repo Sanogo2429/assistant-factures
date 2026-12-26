@@ -2,6 +2,10 @@ namespace Factures.Application;
 
 public sealed class IntrouvableException(string message) : Exception(message);
 
+/// <summary>Deux personnes ont modifié les mêmes données : la seconde doit recharger avant de recommencer.</summary>
+public sealed class ConflitException(Exception? cause = null)
+    : Exception("Ces données ont été modifiées par quelqu'un d'autre. Rechargez la page, puis recommencez.", cause);
+
 public sealed class FichierRefuseException(string message) : Exception(message);
 
 public sealed class LectureIndisponibleException(string message, Exception? cause = null) : Exception(message, cause);

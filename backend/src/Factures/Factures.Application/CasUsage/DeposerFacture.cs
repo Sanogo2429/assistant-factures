@@ -42,7 +42,8 @@ public sealed class DeposerFacture(
     /// <summary>Le nom vient du navigateur : on retire tout chemin et on limite la longueur.</summary>
     private static string NettoyerNom(string nomFichier)
     {
-        var nom = nomFichier[(nomFichier.LastIndexOfAny(['/', '\\']) + 1)..].Trim();
+        var nom = string.Concat(nomFichier[(nomFichier.LastIndexOfAny(['/', '\\']) + 1)..]
+            .Where(c => !char.IsControl(c))).Trim();
         return nom.Length switch
         {
             0 => "facture",

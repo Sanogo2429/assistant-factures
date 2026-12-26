@@ -48,8 +48,10 @@ public sealed record FactureResumeDto(
             f.Statut, f.DeposeeLe, AlerteDto.Depuis(f));
 }
 
+/// <param name="Version">À renvoyer avec chaque modification, pour ne pas écraser celle d'un autre.</param>
 public sealed record FactureDetailDto(
     Guid Id,
+    uint Version,
     DonneesFactureDto Donnees,
     StatutFacture Statut,
     string? Motif,
@@ -60,7 +62,7 @@ public sealed record FactureDetailDto(
     IReadOnlyList<AlerteDto> Alertes)
 {
     public static FactureDetailDto Depuis(Facture f) =>
-        new(f.Id, DonneesFactureDto.Depuis(f.Donnees), f.Statut, f.Motif, f.DeposeeLe, f.DecideeLe,
+        new(f.Id, f.Version, DonneesFactureDto.Depuis(f.Donnees), f.Statut, f.Motif, f.DeposeeLe, f.DecideeLe,
             f.Document.NomFichier, f.Document.TypeContenu, AlerteDto.Depuis(f));
 }
 

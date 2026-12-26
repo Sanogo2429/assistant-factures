@@ -21,8 +21,8 @@ public class ExporterFacturesTests
         var validee = await _s.DeposerAsync();
         var rejetee = await _s.DeposerAsync(Scenario.Donnees with { Numero = "FA-002" });
         await _s.DeposerAsync(Scenario.Donnees with { Numero = "FA-003" });
-        await _s.Valider.ExecuterAsync(validee, null, Scenario.Ct);
-        await _s.Rejeter.ExecuterAsync(rejetee, "Erreur", Scenario.Ct);
+        await _s.Valider.ExecuterAsync(validee, 0, null, Scenario.Ct);
+        await _s.Rejeter.ExecuterAsync(rejetee, 0, "Erreur", Scenario.Ct);
 
         Assert.Equal(
             [Entete, "Dupont SARL;FA-001;01/03/2026;BC-100;100,00;20,00;120,00;10/03/2026 09:30;"],
@@ -37,7 +37,7 @@ public class ExporterFacturesTests
     public async Task Une_formule_cachee_dans_une_facture_est_neutralisee()
     {
         var id = await _s.DeposerAsync(Scenario.Donnees with { Fournisseur = "=HYPERLINK(\"http://x\";\"y\")" });
-        await _s.Valider.ExecuterAsync(id, "+vu; ok", Scenario.Ct);
+        await _s.Valider.ExecuterAsync(id, 0, "+vu; ok", Scenario.Ct);
 
         var ligne = (await LignesAsync())[1];
 
@@ -50,7 +50,7 @@ public class ExporterFacturesTests
     {
         var id = await _s.DeposerAsync(
             Scenario.Donnees with { MontantHt = -100m, MontantTva = -20m, MontantTtc = -120m });
-        await _s.Valider.ExecuterAsync(id, "Avoir", Scenario.Ct);
+        await _s.Valider.ExecuterAsync(id, 0, "Avoir", Scenario.Ct);
 
         Assert.Contains(";-100,00;-20,00;-120,00;", (await LignesAsync())[1]);
     }

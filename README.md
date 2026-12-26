@@ -10,6 +10,20 @@ Un humain valide avant l'export.
 **Il n'y a pas de connexion utilisateur.** Toute personne qui accède à l'application voit et valide
 tout, et on ne sait pas qui a validé une facture. N'utilisez donc que de **fausses factures**.
 
+## Base de données
+
+1. Copiez `.env.example` en `.env` et choisissez un mot de passe. Ce fichier ne va jamais dans Git.
+2. Démarrez PostgreSQL : `docker compose up -d postgres` (port 5434, accessible depuis ce PC seulement).
+
+Les tests d'Infrastructure utilisent ce PostgreSQL : ils créent leur propre base, puis la suppriment.
+
+Pour ajouter une migration, depuis `backend/` :
+
+```
+dotnet tool restore
+dotnet ef migrations add NomDeLaMigration -p src/Factures/Factures.Infrastructure -s src/Factures/Factures.Api -o Persistance/Migrations
+```
+
 ## Version de .NET
 
 Le projet utilise **.NET 9**, pour rester compatible avec Visual Studio 2022 (17.13).

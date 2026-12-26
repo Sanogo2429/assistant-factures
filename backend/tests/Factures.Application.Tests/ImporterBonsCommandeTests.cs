@@ -105,7 +105,7 @@ public class ImporterBonsCommandeTests
     public async Task Une_facture_deja_validee_n_est_pas_touchee_par_un_import()
     {
         var id = await _s.DeposerAsync();
-        await _s.Valider.ExecuterAsync(id, "Bon à venir", Scenario.Ct);
+        await _s.Valider.ExecuterAsync(id, 0, "Bon à venir", Scenario.Ct);
 
         await ImporterAsync("numero;fournisseur;montant_ht\nBC-100;Dupont SARL;100");
 

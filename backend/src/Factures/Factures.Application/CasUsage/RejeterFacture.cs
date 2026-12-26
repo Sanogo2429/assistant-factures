@@ -7,9 +7,9 @@ namespace Factures.Application.CasUsage;
 public sealed class RejeterFacture(
     IFactureRepository factures, ControleurFactures controleur, IUnitOfWork unitOfWork, TimeProvider horloge)
 {
-    public async Task<FactureDetailDto> ExecuterAsync(Guid id, string? motif, CancellationToken ct)
+    public async Task<FactureDetailDto> ExecuterAsync(Guid id, uint version, string? motif, CancellationToken ct)
     {
-        var facture = await factures.ExigerAsync(id, ct);
+        var facture = await factures.ExigerAsync(id, version, ct);
         facture.Rejeter(motif, horloge.GetUtcNow());
         // Une facture rejetée ne compte plus comme doublon : ses semblables perdent peut-être leur alerte.
         await controleur.ActualiserAsync(facture, [], ct);

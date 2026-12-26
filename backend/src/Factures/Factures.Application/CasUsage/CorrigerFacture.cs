@@ -7,9 +7,9 @@ namespace Factures.Application.CasUsage;
 public sealed class CorrigerFacture(
     IFactureRepository factures, ControleurFactures controleur, IUnitOfWork unitOfWork)
 {
-    public async Task<FactureDetailDto> ExecuterAsync(Guid id, DonneesFactureDto donnees, CancellationToken ct)
+    public async Task<FactureDetailDto> ExecuterAsync(Guid id, uint version, DonneesFactureDto donnees, CancellationToken ct)
     {
-        var facture = await factures.ExigerAsync(id, ct);
+        var facture = await factures.ExigerAsync(id, version, ct);
         var anciennesSemblables = await controleur.ListerSemblablesAsync(facture, ct);
 
         facture.Corriger(donnees.VersDomaine());

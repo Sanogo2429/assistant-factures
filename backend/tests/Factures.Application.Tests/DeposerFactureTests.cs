@@ -41,6 +41,19 @@ public class DeposerFactureTests
     }
 
     [Fact]
+    public async Task Un_scan_illisible_est_enregistre_avec_des_champs_vides_et_des_alertes()
+    {
+        var id = await _s.DeposerAsync(new DonneesFacture());
+
+        var facture = Assert.Single(_s.Base.Factures);
+        Assert.Equal(id, facture.Id);
+        Assert.Equal(new DonneesFacture(), facture.Donnees);
+        Assert.Single(_s.Stockage.Fichiers);
+        Assert.Equal(6, facture.Alertes.Count(a => a.Type == TypeAlerte.ChampManquant));
+        Assert.Equal(TypeAlerte.BonAbsent, facture.Alertes[^1].Type);
+    }
+
+    [Fact]
     public async Task Si_la_base_est_en_panne_le_fichier_est_supprime()
     {
         _s.Base.EnPanne = true;
@@ -71,7 +84,7 @@ public class DeposerFactureTests
     public async Task Une_facture_deja_validee_garde_ses_alertes_mais_signale_le_doublon_sur_la_copie()
     {
         var origine = await _s.DeposerAsync();
-        await _s.Valider.ExecuterAsync(origine, null, Scenario.Ct);
+        await _s.Valider.ExecuterAsync(origine, 0, null, Scenario.Ct);
 
         var copie = await _s.DeposerAsync();
 

@@ -13,7 +13,7 @@ public class TraiterFactureTests
         var id = await _s.DeposerAsync(Scenario.Donnees with { MontantTtc = null });
         Assert.Equal([TypeAlerte.ChampManquant], await _s.AlertesAsync(id));
 
-        var detail = await _s.Corriger.ExecuterAsync(id, DonneesFactureDto.Depuis(Scenario.Donnees), Scenario.Ct);
+        var detail = await _s.Corriger.ExecuterAsync(id, 0, DonneesFactureDto.Depuis(Scenario.Donnees), Scenario.Ct);
 
         Assert.Empty(detail.Alertes);
         Assert.Equal(DonneesFactureDto.Depuis(Scenario.Donnees), detail.Donnees);
@@ -27,7 +27,7 @@ public class TraiterFactureTests
         var copie = await _s.DeposerAsync();
 
         await _s.Corriger.ExecuterAsync(
-            copie, DonneesFactureDto.Depuis(Scenario.Donnees with { Numero = "FA-002" }), Scenario.Ct);
+            copie, 0, DonneesFactureDto.Depuis(Scenario.Donnees with { Numero = "FA-002" }), Scenario.Ct);
 
         Assert.Empty(await _s.AlertesAsync(origine));
         Assert.Empty(await _s.AlertesAsync(copie));
@@ -39,7 +39,7 @@ public class TraiterFactureTests
         var origine = await _s.DeposerAsync();
         var autre = await _s.DeposerAsync(Scenario.Donnees with { Numero = "FA-002" });
 
-        await _s.Corriger.ExecuterAsync(autre, DonneesFactureDto.Depuis(Scenario.Donnees), Scenario.Ct);
+        await _s.Corriger.ExecuterAsync(autre, 0, DonneesFactureDto.Depuis(Scenario.Donnees), Scenario.Ct);
 
         Assert.Equal([TypeAlerte.Doublon], await _s.AlertesAsync(origine));
         Assert.Equal([TypeAlerte.Doublon], await _s.AlertesAsync(autre));
@@ -53,7 +53,7 @@ public class TraiterFactureTests
         var c = await _s.DeposerAsync();
 
         await _s.Corriger.ExecuterAsync(
-            c, DonneesFactureDto.Depuis(Scenario.Donnees with { Numero = "FA-002" }), Scenario.Ct);
+            c, 0, DonneesFactureDto.Depuis(Scenario.Donnees with { Numero = "FA-002" }), Scenario.Ct);
 
         Assert.Equal([TypeAlerte.Doublon], await _s.AlertesAsync(a));
         Assert.Equal([TypeAlerte.Doublon], await _s.AlertesAsync(b));
@@ -66,7 +66,7 @@ public class TraiterFactureTests
         var origine = await _s.DeposerAsync();
         var copie = await _s.DeposerAsync();
 
-        await _s.Rejeter.ExecuterAsync(copie, "Déposée deux fois", Scenario.Ct);
+        await _s.Rejeter.ExecuterAsync(copie, 0, "Déposée deux fois", Scenario.Ct);
 
         Assert.Empty(await _s.AlertesAsync(origine));
         Assert.Equal([TypeAlerte.Doublon], await _s.AlertesAsync(copie));
@@ -78,8 +78,8 @@ public class TraiterFactureTests
         var id = await _s.DeposerAsync();
         _s.Base.Bons.Single().Modifier("Dupont SARL", 80m);
 
-        await Assert.ThrowsAsync<RegleMetierException>(() => _s.Valider.ExecuterAsync(id, null, Scenario.Ct));
-        var detail = await _s.Valider.ExecuterAsync(id, "Prix renégocié", Scenario.Ct);
+        await Assert.ThrowsAsync<RegleMetierException>(() => _s.Valider.ExecuterAsync(id, 0, null, Scenario.Ct));
+        var detail = await _s.Valider.ExecuterAsync(id, 0, "Prix renégocié", Scenario.Ct);
 
         Assert.Equal(StatutFacture.Validee, detail.Statut);
         Assert.Equal(TypeAlerte.EcartMontant, Assert.Single(detail.Alertes).Type);
@@ -90,7 +90,21 @@ public class TraiterFactureTests
     {
         var id = await _s.DeposerAsync(Scenario.Donnees with { Date = null });
 
-        await Assert.ThrowsAsync<RegleMetierException>(() => _s.Valider.ExecuterAsync(id, "Motif", Scenario.Ct));
+        await Assert.ThrowsAsync<RegleMetierException>(() => _s.Valider.ExecuterAsync(id, 0, "Motif", Scenario.Ct));
+
+        Assert.Equal(1, _s.Base.Enregistrements);
+    }
+
+    [Fact]
+    public async Task Agir_sur_une_version_depassee_est_refuse()
+    {
+        var id = await _s.DeposerAsync();
+        const uint depassee = 99;
+
+        await Assert.ThrowsAsync<ConflitException>(() => _s.Corriger.ExecuterAsync(
+            id, depassee, DonneesFactureDto.Depuis(Scenario.Donnees), Scenario.Ct));
+        await Assert.ThrowsAsync<ConflitException>(() => _s.Valider.ExecuterAsync(id, depassee, null, Scenario.Ct));
+        await Assert.ThrowsAsync<ConflitException>(() => _s.Rejeter.ExecuterAsync(id, depassee, "x", Scenario.Ct));
 
         Assert.Equal(1, _s.Base.Enregistrements);
     }
@@ -101,7 +115,7 @@ public class TraiterFactureTests
         var id = Guid.NewGuid();
         await Assert.ThrowsAsync<IntrouvableException>(() => _s.Consulter.ObtenirAsync(id, Scenario.Ct));
         await Assert.ThrowsAsync<IntrouvableException>(() => _s.Consulter.ObtenirDocumentAsync(id, Scenario.Ct));
-        await Assert.ThrowsAsync<IntrouvableException>(() => _s.Valider.ExecuterAsync(id, null, Scenario.Ct));
-        await Assert.ThrowsAsync<IntrouvableException>(() => _s.Rejeter.ExecuterAsync(id, "x", Scenario.Ct));
+        await Assert.ThrowsAsync<IntrouvableException>(() => _s.Valider.ExecuterAsync(id, 0, null, Scenario.Ct));
+        await Assert.ThrowsAsync<IntrouvableException>(() => _s.Rejeter.ExecuterAsync(id, 0, "x", Scenario.Ct));
     }
 }

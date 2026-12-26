@@ -9,7 +9,7 @@ public sealed class BonCommande
         CleNumero = CleComparaison.Numero(numero)
             ?? throw new RegleMetierException("Le numéro du bon de commande est obligatoire.");
         Id = Guid.CreateVersion7();
-        Numero = numero.Trim();
+        Numero = Saisie.Texte(numero)!;
         Modifier(fournisseur, montantHt);
     }
 
@@ -32,7 +32,9 @@ public sealed class BonCommande
             throw new RegleMetierException("Le montant du bon de commande ne peut pas être négatif.");
         }
 
-        Fournisseur = fournisseur.Trim();
-        MontantHt = montantHt;
+        // Tout est vérifié avant de modifier quoi que ce soit.
+        var (nom, montant) = (Saisie.Texte(fournisseur)!, Saisie.Montant(montantHt)!.Value);
+        Fournisseur = nom;
+        MontantHt = montant;
     }
 }
