@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Adresse de l'API en développement : aucun secret dedans.
+!frontend/.env.development
 appsettings.*.local.json
 
 # .NET

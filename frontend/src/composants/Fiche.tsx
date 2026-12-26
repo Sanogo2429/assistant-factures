@@ -1,0 +1,240 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { api, ErreurApi } from '../api/client.ts'
+import type { Champ, DonneesFacture, FactureDetail } from '../api/types.ts'
+import { saisieEnCours } from '../routes.ts'
+import { afficherInstant, LIBELLES_STATUT, pluriel } from '../utilitaires/affichage.ts'
+import { lireMontant, montantModifiable } from '../utilitaires/montants.ts'
+import { DialogueDecision, type Decision } from './DialogueDecision.tsx'
+import { MessageErreur } from './Messages.tsx'
+
+type NomChamp = keyof DonneesFacture
+type Saisie = Record<NomChamp, string>
+
+const CHAMPS: { nom: NomChamp; alerte: Champ; libelle: string; type: 'texte' | 'date' | 'montant' }[] = [
+  { nom: 'fournisseur', alerte: 'Fournisseur', libelle: 'Fournisseur', type: 'texte' },
+  { nom: 'numero', alerte: 'Numero', libelle: 'Numéro de facture', type: 'texte' },
+  { nom: 'date', alerte: 'Date', libelle: 'Date', type: 'date' },
+  { nom: 'numeroBonCommande', alerte: 'BonCommande', libelle: 'Bon de commande', type: 'texte' },
+  { nom: 'montantHt', alerte: 'MontantHt', libelle: 'Montant HT (€)', type: 'montant' },
+  { nom: 'montantTva', alerte: 'MontantTva', libelle: 'Montant TVA (€)', type: 'montant' },
+  { nom: 'montantTtc', alerte: 'MontantTtc', libelle: 'Montant TTC (€)', type: 'montant' },
+]
+
+const MONTANT_INVALIDE = 'Montant non compris. Écrivez par exemple 1234,56.'
+
+function versSaisie(d: DonneesFacture): Saisie {
+  return {
+    fournisseur: d.fournisseur ?? '',
+    numero: d.numero ?? '',
+    date: d.date ?? '',
+    numeroBonCommande: d.numeroBonCommande ?? '',
+    montantHt: montantModifiable(d.montantHt),
+    montantTva: montantModifiable(d.montantTva),
+    montantTtc: montantModifiable(d.montantTtc),
+  }
+}
+
+interface Props {
+  facture: FactureDetail
+  onChange: (facture: FactureDetail) => void
+  onRecharger: () => void
+}
+
+export function Fiche({ facture, onChange, onRecharger }: Props) {
+  const [saisie, setSaisie] = useState(() => versSaisie(facture.donnees))
+  const [erreur, setErreur] = useState<unknown>(null)
+  const [conflit, setConflit] = useState<unknown>(null)
+  const [succes, setSucces] = useState('')
+  const [occupe, setOccupe] = useState(false)
+  const [decision, setDecision] = useState<Decision | null>(null)
+  const zoneMessages = useRef<HTMLDivElement>(null)
+  const titre = useRef<HTMLHeadingElement>(null)
+
+  // Au clavier ou au lecteur d'écran, on part du titre de la nouvelle page.
+  useEffect(() => titre.current?.focus({ preventScroll: true }), [])
+
+  // Nouvelle version (enregistrée ou rechargée) : la saisie repart de ce que contient la base.
+  useEffect(() => {
+    setSaisie(versSaisie(facture.donnees))
+    setConflit(null)
+    setErreur(null)
+  }, [facture])
+
+  const modifiable = facture.statut === 'AVerifier'
+  const reference = versSaisie(facture.donnees)
+  const modifiee = CHAMPS.some(c => saisie[c.nom] !== reference[c.nom])
+  const invalides = CHAMPS.filter(c => c.type === 'montant' && lireMontant(saisie[c.nom]) === undefined)
+  const incomplete = facture.alertes.some(a => a.type === 'ChampManquant')
+
+  useEffect(() => {
+    if (!modifiee) return
+    const retenir = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', retenir)
+    saisieEnCours.active = true
+    return () => {
+      window.removeEventListener('beforeunload', retenir)
+      saisieEnCours.active = false
+    }
+  }, [modifiee])
+
+  /** Un conflit propose de recharger ; les autres erreurs sont renvoyées à l'appelant. */
+  function traiterConflit(e: unknown): boolean {
+    if (!(e instanceof ErreurApi) || e.statut !== 409) return false
+    setConflit(e)
+    zoneMessages.current?.focus()
+    return true
+  }
+
+  async function enregistrer(e: FormEvent) {
+    e.preventDefault()
+    if (occupe || !modifiee) return
+    setSucces('')
+    if (invalides.length > 0) {
+      document.getElementById(invalides[0]!.nom)?.focus()
+      return
+    }
+
+    setOccupe(true)
+    setErreur(null)
+    try {
+      onChange(await api.corriger(facture.id, facture.version, {
+        fournisseur: saisie.fournisseur.trim() || null,
+        numero: saisie.numero.trim() || null,
+        date: saisie.date || null,
+        numeroBonCommande: saisie.numeroBonCommande.trim() || null,
+        montantHt: lireMontant(saisie.montantHt) ?? null,
+        montantTva: lireMontant(saisie.montantTva) ?? null,
+        montantTtc: lireMontant(saisie.montantTtc) ?? null,
+      }))
+      setSucces('Modifications enregistrées. Les alertes ont été recalculées.')
+    } catch (e) {
+      if (!traiterConflit(e)) setErreur(e)
+    } finally {
+      setOccupe(false)
+    }
+  }
+
+  async function confirmer(motif: string) {
+    try {
+      onChange(decision === 'valider'
+        ? await api.valider(facture.id, facture.version, motif || null)
+        : await api.rejeter(facture.id, facture.version, motif))
+      setSucces(decision === 'valider' ? 'Facture validée.' : 'Facture rejetée.')
+    } catch (e) {
+      if (!traiterConflit(e)) throw e
+    }
+    // La fenêtre doit être fermée avant : elle bloque le focus sur le reste de la page.
+    flushSync(() => setDecision(null))
+    zoneMessages.current?.focus()
+  }
+
+  const blocage = modifiee
+    ? 'Enregistrez vos modifications avant de valider ou de rejeter.'
+    : incomplete ? 'Complétez les champs manquants pour pouvoir valider.' : ''
+  const peutDecider = !modifiee && !occupe && conflit === null
+  const peutValider = peutDecider && !incomplete
+
+  return (
+    <section className="fiche">
+      <a href="#/">← Retour à la liste</a>
+      <h1 ref={titre} tabIndex={-1}>{facture.donnees.fournisseur ?? 'Fournisseur non lu'}</h1>
+      <p className="resume">
+        <span className={`etiquette ${facture.statut}`}>{LIBELLES_STATUT[facture.statut]}</span>
+        {facture.alertes.length > 0
+          ? <span className="etiquette alerte">{pluriel(facture.alertes.length, 'alerte')}</span>
+          : <span>Aucune alerte</span>}
+        <span>Déposée le {afficherInstant(facture.deposeeLe)}</span>
+      </p>
+
+      <div ref={zoneMessages} tabIndex={-1} className="messages">
+        {conflit !== null && (
+          <MessageErreur erreur={conflit}>
+            {modifiee && <p>Vos modifications non enregistrées seront perdues : notez-les si besoin.</p>}
+            <button type="button" onClick={onRecharger}>Recharger la facture</button>
+          </MessageErreur>
+        )}
+        {erreur !== null && <MessageErreur erreur={erreur} />}
+        <div role="status">{succes && !modifiee && <p className="message succes">{succes}</p>}</div>
+      </div>
+
+      {!modifiable && (
+        <dl className="decision">
+          <dt>Décision</dt>
+          <dd>{LIBELLES_STATUT[facture.statut]} le {afficherInstant(facture.decideeLe!)}</dd>
+          <dt>Motif</dt>
+          <dd>{facture.motif ?? 'Aucun'}</dd>
+        </dl>
+      )}
+
+      <form onSubmit={e => void enregistrer(e)} noValidate>
+        {CHAMPS.map(c => {
+          const messages = facture.alertes.filter(a => a.champ === c.alerte).map(a => a.message)
+          const invalide = invalides.includes(c)
+          const enAlerte = messages.length > 0 || invalide
+          return (
+            <div key={c.nom} className={enAlerte ? 'champ en-alerte' : 'champ'}>
+              <label htmlFor={c.nom}>{c.libelle}</label>
+              <input
+                id={c.nom}
+                type={c.type === 'date' ? 'date' : 'text'}
+                inputMode={c.type === 'montant' ? 'decimal' : undefined}
+                maxLength={c.type === 'texte' ? 200 : undefined}
+                autoComplete="off"
+                value={saisie[c.nom]}
+                readOnly={!modifiable || occupe}
+                aria-invalid={enAlerte || undefined}
+                aria-describedby={enAlerte ? `${c.nom}-messages` : undefined}
+                onChange={e => setSaisie({ ...saisie, [c.nom]: e.target.value })}
+              />
+              {enAlerte && (
+                <ul id={`${c.nom}-messages`}>
+                  {invalide && <li>{MONTANT_INVALIDE}</li>}
+                  {messages.map(m => <li key={m}>{m}</li>)}
+                </ul>
+              )}
+            </div>
+          )
+        })}
+
+        {modifiable && (
+          <>
+            <p className="aide" id="blocage" role="status">{blocage}</p>
+            <div className="actions">
+              <button type="submit" aria-disabled={occupe || !modifiee}>
+                {occupe ? 'Enregistrement…' : 'Enregistrer'}
+              </button>
+              <button
+                type="button"
+                className="principal"
+                aria-disabled={!peutValider}
+                aria-describedby="blocage"
+                onClick={() => { if (peutValider) setDecision('valider') }}
+              >
+                Valider
+              </button>
+              <button
+                type="button"
+                className="danger"
+                aria-disabled={!peutDecider}
+                aria-describedby="blocage"
+                onClick={() => { if (peutDecider) setDecision('rejeter') }}
+              >
+                Rejeter
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+
+      {decision && (
+        <DialogueDecision
+          decision={decision}
+          alertes={facture.alertes}
+          onConfirmer={confirmer}
+          onFermer={() => setDecision(null)}
+        />
+      )}
+    </section>
+  )
+}

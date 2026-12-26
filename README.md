@@ -3,7 +3,27 @@
 Lit les factures fournisseurs d'une PME, les compare aux bons de commande et signale les erreurs.
 Un humain valide avant l'export.
 
-> **Projet en cours de construction.** Les instructions de lancement arriveront avec docker-compose.
+> **Projet en cours de construction.** Le lancement complet avec docker-compose arrivera à la dernière étape.
+
+## Lancer en développement
+
+1. La première fois, préparez `.env` (voir « Base de données »).
+2. Démarrez PostgreSQL : `docker compose up -d postgres`.
+3. Dans Visual Studio, ouvrez `backend/AssistantFactures.sln`, choisissez **Lecture.Api** et **Factures.Api**
+   comme projets de démarrage, puis appuyez sur F5 (ports 5002 et 5001).
+4. Dans un terminal, depuis `frontend/` (Node 22.18 ou plus) :
+
+   ```
+   npm install
+   npm run dev
+   ```
+
+5. Ouvrez http://localhost:5173.
+
+L'adresse de l'API est dans `frontend/.env.development` (`VITE_API_URL`). Pour la changer sur votre PC seulement,
+créez `frontend/.env.development.local`. Factures.Api n'accepte que l'adresse de React réglée dans `Cors:Origine`.
+
+Autres commandes de `frontend/` : `npm test` et `npm run build`.
 
 ## À savoir avant de l'utiliser
 
