@@ -28,9 +28,17 @@ dotnet ef migrations add NomDeLaMigration -p src/Factures/Factures.Infrastructur
 
 - **LecteurLocal** (par défaut) lit le texte des PDF. Rien ne sort du PC. Il ne lit ni les scans ni les photos :
   leurs champs restent vides, à compléter à la main.
-- **LecteurClaude** lit les scans et les photos avec l'API Anthropic. Il ne sert que si `.env` contient
-  **à la fois** `LECTEUR=Claude` et `ANTHROPIC_API_KEY`. Ces documents sont alors envoyés à Anthropic, et l'API est payante.
+- **LecteurClaude** complète LecteurLocal avec l'API Anthropic. Il ne sert que si `.env` contient
+  **à la fois** `LECTEUR=Claude` et `ANTHROPIC_API_KEY`. L'API est payante.
   **Il n'a été testé qu'avec des réponses simulées, jamais avec une vraie clé.**
+
+| Réglage | Documents envoyés à Anthropic |
+|---|---|
+| `LECTEUR=Local` (par défaut) | **Aucun.** Rien ne quitte le PC, même si une clé existe. |
+| `LECTEUR=Claude` | Scans, photos, et PDF où LecteurLocal laisse vide un champ obligatoire (fournisseur, numéro, date, HT, TVA ou TTC). |
+
+Les valeurs lues par LecteurLocal sont gardées, LecteurClaude remplit les vides. Si les deux se contredisent,
+le champ reste vide. Si l'API Anthropic est en panne, le dépôt est refusé et peut être refait plus tard.
 
 Mesurer la lecture sur les 30 fausses factures, depuis `backend/` :
 

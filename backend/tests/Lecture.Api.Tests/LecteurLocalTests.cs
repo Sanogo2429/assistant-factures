@@ -7,19 +7,6 @@ public class LecteurLocalTests
     private static Segment S(string texte, double gauche, double y, double taille = 10) =>
         new(1, texte, gauche, gauche + texte.Length * taille / 2, y, taille);
 
-    private static byte[] Facture(int numero)
-    {
-        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
-        {
-            var chemin = Path.Combine(d.FullName, "donnees-test", "factures", $"facture-{numero:00}.pdf");
-            if (File.Exists(chemin))
-            {
-                return File.ReadAllBytes(chemin);
-            }
-        }
-        throw new FileNotFoundException("Lancez GenerateurFactures.");
-    }
-
     [Fact]
     public async Task Une_vraie_facture_du_modele_A_est_lue_en_entier() =>
         Assert.Equal(
@@ -28,12 +15,12 @@ public class LecteurLocalTests
                 Fournisseur = "Papeterie Lumière", Numero = "PL-2026-0158", Date = new DateOnly(2026, 2, 17),
                 NumeroBonCommande = "BC-2026-002", MontantHt = 1120m, MontantTva = 224m, MontantTtc = 1344m
             },
-            await new LecteurLocal().LireAsync(new Document(Facture(2), "application/pdf"), default));
+            await new LecteurLocal().LireAsync(new Document(FaussesFactures.Lire(2), "application/pdf"), default));
 
     [Fact]
     public async Task Une_erreur_de_calcul_imprimee_est_recopiee_sans_etre_corrigee()
     {
-        var lue = await new LecteurLocal().LireAsync(new Document(Facture(16), "application/pdf"), default);
+        var lue = await new LecteurLocal().LireAsync(new Document(FaussesFactures.Lire(16), "application/pdf"), default);
         Assert.Equal((600m, 120m, 730m), (lue.MontantHt, lue.MontantTva, lue.MontantTtc));
     }
 
@@ -41,12 +28,12 @@ public class LecteurLocalTests
     public async Task Un_scan_une_image_ou_un_PDF_abime_donnent_des_champs_vides()
     {
         var lecteur = new LecteurLocal();
-        Assert.Equal(FactureLue.Vide, await lecteur.LireAsync(new Document(Facture(4), "application/pdf"), default));
+        Assert.Equal(FactureLue.Vide, await lecteur.LireAsync(new Document(FaussesFactures.Lire(4), "application/pdf"), default));
         Assert.Equal(FactureLue.Vide, await lecteur.LireAsync(new Document([1, 2, 3], "image/png"), default));
         Assert.Equal(FactureLue.Vide,
             await lecteur.LireAsync(new Document([.. "%PDF-1.7 abîmé"u8], "application/pdf"), default));
         Assert.Equal(FactureLue.Vide,
-            await lecteur.LireAsync(new Document(Facture(2)[..5000], "application/pdf"), default));
+            await lecteur.LireAsync(new Document(FaussesFactures.Lire(2)[..5000], "application/pdf"), default));
     }
 
     [Fact]

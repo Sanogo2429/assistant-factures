@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json.Nodes;
 using Lecture.Api.Lecteurs;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -38,37 +39,105 @@ public class ChoixLecteurTests
         Assert.DoesNotContain("ma-cle", Options("Claude", "ma-cle").ToString());
     }
 
-    private sealed class ServeurInterdit : HttpMessageHandler
+    /// <summary>Répond comme l'API d'Anthropic, avec une facture simulée.</summary>
+    private sealed class ClaudeSimule(string facture, HttpStatusCode code = HttpStatusCode.OK) : HttpMessageHandler
     {
         public int Appels { get; private set; }
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage requete, CancellationToken ct)
         {
             Appels++;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+            var corps = new JsonObject
+            {
+                ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = facture }),
+                ["stop_reason"] = "end_turn"
+            };
+            return Task.FromResult(new HttpResponseMessage(code) { Content = new StringContent(corps.ToJsonString()) });
         }
     }
 
+    private static Task<FactureLue> LireAsync(string? choix, ClaudeSimule claude, byte[] contenu, string type = "application/pdf") =>
+        FabriqueLecteur.Creer(
+                Options(choix, "cle"),
+                new HttpClient(claude) { BaseAddress = new Uri("http://claude/") },
+                NullLoggerFactory.Instance)
+            .LireAsync(new Document(contenu, type), default);
+
+    private const string Reponse = """
+        {"fournisseur":"INFORMATIQUE BOREALE","numero":"INV-7781","date":"2026-03-04","numeroBonCommande":"BC-2026-009",
+         "montantHt":5290,"montantTva":1058,"montantTtc":6348}
+        """;
+
     [Fact]
-    public async Task Seuls_les_documents_sans_texte_sont_envoyes_a_Claude()
+    public async Task Avec_Local_rien_n_est_envoye_meme_si_la_cle_existe()
     {
-        var serveur = new ServeurInterdit();
-        var http = new HttpClient(serveur) { BaseAddress = new Uri("http://claude/") };
-        var pdfAvecTexte = new UglyToad.PdfPig.Writer.PdfDocumentBuilder();
-        var police = pdfAvecTexte.AddStandard14Font(UglyToad.PdfPig.Fonts.Standard14Fonts.Standard14Font.Helvetica);
-        pdfAvecTexte.AddPage(UglyToad.PdfPig.Content.PageSize.A4)
-            .AddText("Bonjour", 12, new UglyToad.PdfPig.Core.PdfPoint(50, 700), police);
-        var texte = new Document(pdfAvecTexte.Build(), "application/pdf");
-        var photo = new Document([1], "image/png");
+        var claude = new ClaudeSimule(Reponse);
 
-        var avecClaude = FabriqueLecteur.Creer(Options("Claude", "cle"), http, NullLoggerFactory.Instance);
-        await avecClaude.LireAsync(texte, default);
-        Assert.Equal(0, serveur.Appels);
-        await Assert.ThrowsAsync<LectureImpossibleException>(() => avecClaude.LireAsync(photo, default));
-        Assert.Equal(1, serveur.Appels);
+        Assert.Equal(FactureLue.Vide, await LireAsync("Local", claude, [1], "image/png"));
+        Assert.Null((await LireAsync(null, claude, FaussesFactures.Lire(21))).Numero);
 
-        var sansChoix = FabriqueLecteur.Creer(Options(null, "cle"), http, NullLoggerFactory.Instance);
-        Assert.Equal(FactureLue.Vide, await sansChoix.LireAsync(photo, default));
-        Assert.Equal(1, serveur.Appels);
+        Assert.Equal(0, claude.Appels);
+    }
+
+    [Fact]
+    public async Task Avec_Claude_un_PDF_lu_en_entier_n_est_pas_envoye()
+    {
+        var claude = new ClaudeSimule(Reponse);
+        Assert.Equal("PL-2026-0158", (await LireAsync("Claude", claude, FaussesFactures.Lire(2))).Numero);
+        // Celle-ci n'a pas de bon de commande, qui n'est pas obligatoire.
+        Assert.Null((await LireAsync("Claude", claude, FaussesFactures.Lire(9))).NumeroBonCommande);
+        Assert.Equal(0, claude.Appels);
+    }
+
+    [Fact]
+    public async Task Avec_Claude_un_PDF_incomplet_est_complete()
+    {
+        var claude = new ClaudeSimule(Reponse.Replace("INFORMATIQUE BOREALE", "INFORMATIQUE BORÉALE"));
+
+        var lue = await LireAsync("Claude", claude, FaussesFactures.Lire(21));
+
+        Assert.Equal(1, claude.Appels);
+        Assert.Equal(
+            new FactureLue
+            {
+                Fournisseur = "Informatique Boréale", Numero = "INV-7781", Date = new DateOnly(2026, 3, 4),
+                NumeroBonCommande = "BC-2026-009", MontantHt = 5290m, MontantTva = 1058m, MontantTtc = 6348m
+            },
+            lue);
+    }
+
+    [Fact]
+    public async Task Avec_Claude_un_scan_est_envoye()
+    {
+        var claude = new ClaudeSimule(Reponse);
+        Assert.Equal("INV-7781", (await LireAsync("Claude", claude, FaussesFactures.Lire(4))).Numero);
+        Assert.Equal(1, claude.Appels);
+    }
+
+    [Fact]
+    public async Task Si_Claude_est_en_panne_la_lecture_echoue_au_lieu_de_passer_pour_illisible() =>
+        await Assert.ThrowsAsync<LectureImpossibleException>(() => LireAsync(
+            "Claude", new ClaudeSimule(Reponse, HttpStatusCode.InternalServerError), FaussesFactures.Lire(21)));
+
+    [Fact]
+    public void En_cas_de_contradiction_chaque_champ_concerne_reste_vide()
+    {
+        var local = new FactureLue
+        {
+            Fournisseur = "Dupont", Numero = "FA-1", Date = new DateOnly(2026, 3, 1),
+            NumeroBonCommande = "BC-1", MontantHt = 100m, MontantTva = 20m, MontantTtc = 120m
+        };
+        var different = new FactureLue
+        {
+            Fournisseur = "Durand", Numero = "FA1", Date = new DateOnly(2026, 1, 3),
+            NumeroBonCommande = "BC-2", MontantHt = 10m, MontantTva = 2m, MontantTtc = 12m
+        };
+
+        Assert.Equal(FactureLue.Vide, LecteurPrincipal.Fusionner(local, different));
+        Assert.Equal(local, LecteurPrincipal.Fusionner(local, FactureLue.Vide));
+        Assert.Equal(local, LecteurPrincipal.Fusionner(FactureLue.Vide, local));
+        Assert.Equal(local, LecteurPrincipal.Fusionner(local, local with { Fournisseur = "DUPONT", Numero = "fa -1" }));
+        Assert.Equal(local with { MontantTtc = null },
+            LecteurPrincipal.Fusionner(local, local with { MontantTtc = 121m }));
     }
 }
