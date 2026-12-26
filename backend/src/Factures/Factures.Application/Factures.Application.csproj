@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\Factures.Domain\Factures.Domain.csproj" />
+  </ItemGroup>
+</Project>
