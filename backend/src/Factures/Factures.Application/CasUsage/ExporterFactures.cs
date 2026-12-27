@@ -15,7 +15,7 @@ public sealed class ExporterFactures(IFactureRepository factures, TimeProvider h
     public async Task<FichierDto> ExecuterAsync(CancellationToken ct)
     {
         var csv = new StringBuilder(Csv.EcrireLigne(
-            "Fournisseur", "Numéro", "Date", "Bon de commande", "HT", "TVA", "TTC", "Validée le (UTC)", "Motif"));
+            "Fournisseur", "Numéro", "Date", "Bon de commande", "HT", "TVA", "TTC", "Validée le", "Motif"));
 
         foreach (var facture in await factures.ListerAsync(StatutFacture.Validee, ct))
         {
@@ -28,13 +28,13 @@ public sealed class ExporterFactures(IFactureRepository factures, TimeProvider h
                 Montant(d.MontantHt),
                 Montant(d.MontantTva),
                 Montant(d.MontantTtc),
-                facture.DecideeLe?.ToString("dd'/'MM'/'yyyy HH':'mm", CultureInfo.InvariantCulture) ?? "",
+                facture.DecideeLe is { } decideeLe ? HeureParis.Afficher(decideeLe) : "",
                 Csv.TexteExterne(facture.Motif)));
         }
 
         // Sans cette marque au début du fichier (BOM), Excel affiche mal les accents.
         byte[] contenu = [.. Encoding.UTF8.Preamble, .. Encoding.UTF8.GetBytes(csv.ToString())];
-        return new FichierDto($"factures-validees-{horloge.GetUtcNow():yyyy-MM-dd}.csv", "text/csv", contenu);
+        return new FichierDto($"factures-validees-{HeureParis.Convertir(horloge.GetUtcNow()):yyyy-MM-dd}.csv", "text/csv", contenu);
     }
 
     private static string Montant(decimal? montant) => montant?.ToString("0.00", FormatMontant) ?? "";

@@ -23,8 +23,9 @@ internal static class Exemples
 
     public static ContexteControle SansAnomalie => new(Bon(), EstDoublon: false);
 
-    public static Facture Facture(DonneesFacture? donnees = null) =>
-        new(donnees ?? Donnees, new DocumentOrigine("facture.pdf", "application/pdf", "cle"), Maintenant);
+    public static Facture Facture(
+        DonneesFacture? donnees = null, string empreinte = "abc", DateTimeOffset? deposeeLe = null) =>
+        new(donnees ?? Donnees, new DocumentOrigine("facture.pdf", "application/pdf", "cle"), empreinte, deposeeLe ?? Maintenant);
 
     public static TheoryData<ChampFacture> ChampsObligatoires =>
     [

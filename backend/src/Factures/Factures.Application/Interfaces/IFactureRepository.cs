@@ -12,5 +12,8 @@ public interface IFactureRepository
     /// <summary>Factures enregistrées ayant ces deux clés, quel que soit leur statut.</summary>
     Task<IReadOnlyList<Facture>> ListerParClesAsync(string cleFournisseur, string cleNumero, CancellationToken ct);
 
+    /// <summary>Factures enregistrées venant du même fichier, quel que soit leur statut.</summary>
+    Task<IReadOnlyList<Facture>> ListerParEmpreinteAsync(string empreinteFichier, CancellationToken ct);
+
     void Ajouter(Facture facture);
 }

@@ -26,7 +26,7 @@ public sealed record DonneesFactureDto(
     };
 }
 
-public sealed record AlerteDto(TypeAlerte Type, ChampFacture Champ, string Message)
+public sealed record AlerteDto(TypeAlerte Type, ChampFacture? Champ, string Message)
 {
     public static IReadOnlyList<AlerteDto> Depuis(Facture facture) =>
         [.. facture.Alertes.Select(a => new AlerteDto(a.Type, a.Champ, a.Message))];

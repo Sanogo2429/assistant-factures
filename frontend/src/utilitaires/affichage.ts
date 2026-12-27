@@ -11,7 +11,9 @@ export function afficherDate(date: string | null): string {
   return date === null ? '—' : date.split('-').reverse().join('/')
 }
 
-const formatInstant = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'short', timeStyle: 'short' })
+// Toujours l'heure de Paris, comme dans l'export et les messages du serveur.
+const formatInstant = new Intl.DateTimeFormat(
+  'fr-FR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Paris' })
 
 export function afficherInstant(instant: string): string {
   return formatInstant.format(new Date(instant))

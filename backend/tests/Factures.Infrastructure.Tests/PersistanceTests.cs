@@ -27,10 +27,12 @@ public class PersistanceTests(BasePostgres bd)
         MontantTtc = 1481.47m
     };
 
-    private Task<FactureDetailDto> DeposerAsync(DonneesFacture donnees)
+    private static byte[] NouveauPdf() => [.. Pdf, .. Guid.NewGuid().ToByteArray()];
+
+    private Task<FactureDetailDto> DeposerAsync(DonneesFacture donnees, byte[]? contenu = null)
     {
         bd.Lecture.Donnees = donnees;
-        return bd.ExecuterAsync<DeposerFacture, FactureDetailDto>(d => d.ExecuterAsync("facture.pdf", Pdf, Ct));
+        return bd.ExecuterAsync<DeposerFacture, FactureDetailDto>(d => d.ExecuterAsync("facture.pdf", contenu ?? NouveauPdf(), Ct));
     }
 
     private Task<FactureDetailDto> ObtenirAsync(Guid id) =>
@@ -55,7 +57,8 @@ public class PersistanceTests(BasePostgres bd)
     public async Task Une_facture_relue_est_identique()
     {
         var donnees = Donnees();
-        var deposee = await DeposerAsync(donnees);
+        var pdf = NouveauPdf();
+        var deposee = await DeposerAsync(donnees, pdf);
 
         var relue = await ObtenirAsync(deposee.Id);
 
@@ -66,7 +69,26 @@ public class PersistanceTests(BasePostgres bd)
         Assert.Equal(TypeAlerte.BonAbsent, Assert.Single(relue.Alertes).Type);
         Assert.Equal(StatutFacture.AVerifier, relue.Statut);
         var document = await bd.ExecuterAsync<ConsulterFactures, FichierDto>(c => c.ObtenirDocumentAsync(relue.Id, Ct));
-        Assert.Equal(Pdf, document.Contenu);
+        Assert.Equal(pdf, document.Contenu);
+    }
+
+    [Fact]
+    public async Task Un_scan_deja_valide_puis_redepose_est_signale_jusqu_au_rejet_de_la_copie()
+    {
+        var scan = NouveauPdf();
+        var premier = await DeposerAsync(new DonneesFacture(), scan);
+        premier = await CorrigerAsync(premier, Donnees());
+        await bd.ExecuterAsync<ValiderFacture>(v => v.ExecuterAsync(premier.Id, premier.Version, "Sans bon", Ct));
+
+        var copie = await DeposerAsync(new DonneesFacture(), scan);
+        Assert.StartsWith("Ce fichier a déjà été déposé le ",
+            Assert.Single(copie.Alertes, a => a.Type == TypeAlerte.FichierDejaDepose).Message);
+
+        // La copie rejetée ne compte plus ; l'original validé, si.
+        await bd.ExecuterAsync<RejeterFacture>(r => r.ExecuterAsync(copie.Id, copie.Version, "Déjà traitée", Ct));
+        var troisieme = await DeposerAsync(new DonneesFacture(), scan);
+        Assert.Contains(HeureParis.Afficher(premier.DeposeeLe),
+            Assert.Single(troisieme.Alertes, a => a.Type == TypeAlerte.FichierDejaDepose).Message);
     }
 
     [Fact]

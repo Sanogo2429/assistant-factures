@@ -21,5 +21,8 @@ internal sealed class FactureRepository(FacturesDbContext db) : IFactureReposito
             .Where(f => f.CleFournisseur == cleFournisseur && f.CleNumero == cleNumero)
             .ToListAsync(ct);
 
+    public async Task<IReadOnlyList<Facture>> ListerParEmpreinteAsync(string empreinteFichier, CancellationToken ct) =>
+        await db.Factures.Where(f => f.EmpreinteFichier == empreinteFichier).ToListAsync(ct);
+
     public void Ajouter(Facture facture) => db.Factures.Add(facture);
 }

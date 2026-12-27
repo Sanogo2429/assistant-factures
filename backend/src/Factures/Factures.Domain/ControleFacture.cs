@@ -6,7 +6,11 @@ namespace Factures.Domain;
 /// Ce que la facture seule ne sait pas : le bon trouvé avec son numéro (null si aucun)
 /// et l'existence d'une autre facture identique (voir <see cref="Facture.EstDoublonDe"/>).
 /// </summary>
-public sealed record ContexteControle(BonCommande? Bon, bool EstDoublon);
+/// <param name="MemeFichier">Autre dépôt du même fichier (voir <see cref="Facture.TrouverMemeFichier"/>), ou null.</param>
+public sealed record ContexteControle(BonCommande? Bon, bool EstDoublon, AutreDepot? MemeFichier = null);
+
+/// <param name="Anterieur">Vrai si cet autre dépôt a eu lieu avant celui de la facture contrôlée.</param>
+public sealed record AutreDepot(DateTimeOffset DeposeeLe, bool Anterieur);
 
 /// <summary>Compare une facture à elle-même et à son bon de commande.</summary>
 public static class ControleFacture
@@ -32,6 +36,13 @@ public static class ControleFacture
         {
             alertes.Add(new(TypeAlerte.Doublon, ChampFacture.Numero,
                 $"La facture {facture.Numero} de {facture.Fournisseur} existe déjà."));
+        }
+
+        // Marche aussi pour un scan, dont aucun champ n'est lu : on compare les fichiers, pas leur contenu.
+        if (contexte.MemeFichier is { } autre)
+        {
+            alertes.Add(new(TypeAlerte.FichierDejaDepose, null,
+                $"Ce fichier a {(autre.Anterieur ? "déjà" : "de nouveau")} été déposé le {HeureParis.Afficher(autre.DeposeeLe)}."));
         }
 
         ControlerBon(facture, bon, alertes);

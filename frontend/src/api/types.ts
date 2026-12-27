@@ -8,7 +8,8 @@ export type Champ =
 
 export interface Alerte {
   type: string
-  champ: Champ
+  /** Null quand l'alerte porte sur le fichier entier. */
+  champ: Champ | null
   message: string
 }
 

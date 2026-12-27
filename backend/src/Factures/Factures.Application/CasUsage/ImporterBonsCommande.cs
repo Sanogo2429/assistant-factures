@@ -49,7 +49,7 @@ public sealed class ImporterBonsCommande(
             if (CleComparaison.Numero(facture.Donnees.NumeroBonCommande) is { } cle
                 && bonsAJour.TryGetValue(cle, out var bon))
             {
-                facture.Controler(new ContexteControle(bon, await controleur.EstDoublonAsync(facture, ct)));
+                facture.Controler(await controleur.PreparerContexteAsync(facture, bon, ct));
             }
         }
     }

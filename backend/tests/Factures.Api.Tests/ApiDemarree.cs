@@ -24,6 +24,9 @@ public sealed class ApiDemarree : IAsyncLifetime
     public HttpClient Client { get; private set; } = null!;
     public JsonObject ReponseLecture { get; set; } = [];
     public bool LectureEnPanne { get; set; }
+
+    /// <summary>Si présent, la lecture annonce son début puis attend que l'appelant abandonne.</summary>
+    public TaskCompletionSource? LectureSansFin { get; set; }
     public string DossierDocuments => _documents;
 
     public async Task InitializeAsync()
@@ -32,16 +35,24 @@ public sealed class ApiDemarree : IAsyncLifetime
         builder.Logging.ClearProviders();
         _lecture = builder.Build();
         _lecture.Urls.Add("http://127.0.0.1:0");
-        _lecture.MapPost("/lectures", () => LectureEnPanne
-            ? Results.Text("System.Exception: secret technique", statusCode: 500)
-            : Results.Json(ReponseLecture));
+        _lecture.MapPost("/lectures", async (CancellationToken ct) =>
+        {
+            if (LectureSansFin is { } debut)
+            {
+                debut.SetResult();
+                await Task.Delay(TimeSpan.FromSeconds(30), ct).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+            return LectureEnPanne
+                ? Results.Text("System.Exception: secret technique", statusCode: 500)
+                : Results.Json(ReponseLecture);
+        });
         await _lecture.StartAsync();
 
         Client = await DemarrerAsync("Test", api => api.Services.AppliquerMigrationsAsync());
     }
 
     /// <summary>Démarre une API de plus, avec sa propre base.</summary>
-    public async Task<HttpClient> DemarrerAsync(string environnement, Func<WebApplication, Task> preparer)
+    public async Task<HttpClient> DemarrerAsync(string environnement, Func<WebApplication, Task> preparer, params string[] options)
     {
         var env = FichierEnv.Lire(AppContext.BaseDirectory);
         string Variable(string nom) => Environment.GetEnvironmentVariable(nom) ?? env.GetValueOrDefault(nom)
@@ -61,7 +72,8 @@ public sealed class ApiDemarree : IAsyncLifetime
             $"--POSTGRES_PASSWORD={Variable("POSTGRES_PASSWORD")}",
             $"--POSTGRES_DB=api_test_{Guid.NewGuid():N}",
             $"--Lecture:Url={_lecture.Urls.Single()}",
-            $"--Documents:Dossier={_documents}"
+            $"--Documents:Dossier={_documents}",
+            .. options
         ]);
         _apis.Add(api);
         await preparer(api);

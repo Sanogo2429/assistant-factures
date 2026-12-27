@@ -16,7 +16,7 @@ public class FactureTests
         var heureDeParis = new DateTimeOffset(2026, 3, 10, 10, 30, 0, TimeSpan.FromHours(1)).AddTicks(1234567);
 
         var facture = new Facture(
-            Exemples.Donnees, new DocumentOrigine("f.pdf", "application/pdf", "cle"), heureDeParis);
+            Exemples.Donnees, new DocumentOrigine("f.pdf", "application/pdf", "cle"), "abc", heureDeParis);
 
         Assert.Equal(Exemples.Maintenant.AddTicks(1234560), facture.DeposeeLe);
         Assert.Equal(TimeSpan.Zero, facture.DeposeeLe.Offset);

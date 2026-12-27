@@ -38,6 +38,10 @@ internal sealed class FactureConfiguration : IEntityTypeConfiguration<Facture>
         facture.HasIndex(f => new { f.CleFournisseur, f.CleNumero })
             .HasDatabaseName("ix_factures_fournisseur_numero");
 
+        // Non unique non plus : le même fichier redéposé est enregistré, avec son alerte.
+        facture.Property(f => f.EmpreinteFichier).HasColumnName("document_sha256").HasMaxLength(64);
+        facture.HasIndex(f => f.EmpreinteFichier).HasDatabaseName("ix_factures_document_sha256");
+
         facture.Property(f => f.Statut).HasColumnName("statut").HasConversion<string>().HasMaxLength(20);
         facture.Property(f => f.Motif).HasColumnName("motif");
         facture.Property(f => f.DeposeeLe).HasColumnName("deposee_le");

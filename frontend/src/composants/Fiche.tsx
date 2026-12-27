@@ -4,6 +4,7 @@ import { api, ErreurApi } from '../api/client.ts'
 import type { Champ, DonneesFacture, FactureDetail } from '../api/types.ts'
 import { saisieEnCours } from '../routes.ts'
 import { afficherInstant, LIBELLES_STATUT, pluriel } from '../utilitaires/affichage.ts'
+import { alertesDuChamp } from '../utilitaires/alertes.ts'
 import { lireMontant, montantModifiable } from '../utilitaires/montants.ts'
 import { DialogueDecision, type Decision } from './DialogueDecision.tsx'
 import { MessageErreur } from './Messages.tsx'
@@ -11,10 +12,10 @@ import { MessageErreur } from './Messages.tsx'
 type NomChamp = keyof DonneesFacture
 type Saisie = Record<NomChamp, string>
 
-const CHAMPS: { nom: NomChamp; alerte: Champ; libelle: string; type: 'texte' | 'date' | 'montant' }[] = [
+const CHAMPS: { nom: NomChamp; alerte: Champ; libelle: string; aide?: string; type: 'texte' | 'date' | 'montant' }[] = [
   { nom: 'fournisseur', alerte: 'Fournisseur', libelle: 'Fournisseur', type: 'texte' },
   { nom: 'numero', alerte: 'Numero', libelle: 'Numéro de facture', type: 'texte' },
-  { nom: 'date', alerte: 'Date', libelle: 'Date', type: 'date' },
+  { nom: 'date', alerte: 'Date', libelle: 'Date de la facture', aide: "pas l'échéance", type: 'date' },
   { nom: 'numeroBonCommande', alerte: 'BonCommande', libelle: 'Bon de commande', type: 'texte' },
   { nom: 'montantHt', alerte: 'MontantHt', libelle: 'Montant HT (€)', type: 'montant' },
   { nom: 'montantTva', alerte: 'MontantTva', libelle: 'Montant TVA (€)', type: 'montant' },
@@ -65,6 +66,7 @@ export function Fiche({ facture, onChange, onRecharger }: Props) {
   const reference = versSaisie(facture.donnees)
   const modifiee = CHAMPS.some(c => saisie[c.nom] !== reference[c.nom])
   const invalides = CHAMPS.filter(c => c.type === 'montant' && lireMontant(saisie[c.nom]) === undefined)
+  const surLeFichier = facture.alertes.filter(a => a.champ === null)
   const incomplete = facture.alertes.some(a => a.type === 'ChampManquant')
 
   useEffect(() => {
@@ -158,6 +160,8 @@ export function Fiche({ facture, onChange, onRecharger }: Props) {
         <div role="status">{succes && !modifiee && <p className="message succes">{succes}</p>}</div>
       </div>
 
+      {surLeFichier.map(a => <p key={a.type} className="message attention">{a.message}</p>)}
+
       {!modifiable && (
         <dl className="decision">
           <dt>Décision</dt>
@@ -169,12 +173,14 @@ export function Fiche({ facture, onChange, onRecharger }: Props) {
 
       <form onSubmit={e => void enregistrer(e)} noValidate>
         {CHAMPS.map(c => {
-          const messages = facture.alertes.filter(a => a.champ === c.alerte).map(a => a.message)
+          const messages = alertesDuChamp(facture.alertes, c.alerte, saisie[c.nom]).map(a => a.message)
           const invalide = invalides.includes(c)
           const enAlerte = messages.length > 0 || invalide
           return (
             <div key={c.nom} className={enAlerte ? 'champ en-alerte' : 'champ'}>
-              <label htmlFor={c.nom}>{c.libelle}</label>
+              <label htmlFor={c.nom}>
+                {c.libelle}{c.aide && <span className="aide"> ({c.aide})</span>}
+              </label>
               <input
                 id={c.nom}
                 type={c.type === 'date' ? 'date' : 'text'}

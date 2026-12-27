@@ -8,7 +8,8 @@ public enum TypeAlerte
     BonAbsent,
     BonInconnu,
     MauvaisFournisseur,
-    EcartMontant
+    EcartMontant,
+    FichierDejaDepose
 }
 
 public enum ChampFacture
@@ -22,5 +23,6 @@ public enum ChampFacture
     MontantTtc
 }
 
-/// <summary>Anomalie signalée à l'utilisateur. <paramref name="Champ"/> indique le champ à mettre en évidence.</summary>
-public sealed record Alerte(TypeAlerte Type, ChampFacture Champ, string Message);
+/// <summary>Anomalie signalée à l'utilisateur. <paramref name="Champ"/> indique le champ à mettre en évidence, ou null si
+/// l'alerte porte sur le fichier entier.</summary>
+public sealed record Alerte(TypeAlerte Type, ChampFacture? Champ, string Message);

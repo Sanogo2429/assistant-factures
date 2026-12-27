@@ -4,10 +4,12 @@ public sealed class Facture
 {
     private List<Alerte> _alertes = [];
 
-    public Facture(DonneesFacture donnees, DocumentOrigine document, DateTimeOffset deposeeLe)
+    public Facture(
+        DonneesFacture donnees, DocumentOrigine document, string empreinteFichier, DateTimeOffset deposeeLe)
     {
         Id = Guid.CreateVersion7();
         Document = document;
+        EmpreinteFichier = empreinteFichier;
         DeposeeLe = Horodater(deposeeLe);
         Statut = StatutFacture.AVerifier;
         Donnees = donnees;
@@ -39,6 +41,9 @@ public sealed class Facture
     public string? CleFournisseur { get; private set; }
     public string? CleNumero { get; private set; }
 
+    /// <summary>SHA-256 du fichier. Null pour les factures déposées avant l'ajout de ce contrôle.</summary>
+    public string? EmpreinteFichier { get; private set; }
+
     /// <summary>Alertes du dernier contrôle. Une fois la décision prise, elles ne changent plus.</summary>
     public IReadOnlyList<Alerte> Alertes => _alertes.AsReadOnly();
 
@@ -50,6 +55,17 @@ public sealed class Facture
         && autre.Statut != StatutFacture.Rejetee
         && CleFournisseur is not null && CleFournisseur == autre.CleFournisseur
         && CleNumero is not null && CleNumero == autre.CleNumero;
+
+    /// <summary>
+    /// Cherche le plus ancien autre dépôt du même fichier. Comme pour les doublons, une facture rejetée ne compte pas.
+    /// </summary>
+    public AutreDepot? TrouverMemeFichier(IEnumerable<Facture> autres) =>
+        autres
+            .Where(f => f.Id != Id && f.Statut != StatutFacture.Rejetee
+                        && EmpreinteFichier is not null && f.EmpreinteFichier == EmpreinteFichier)
+            .OrderBy(f => f.DeposeeLe)
+            .Select(f => new AutreDepot(f.DeposeeLe, f.DeposeeLe <= DeposeeLe))
+            .FirstOrDefault();
 
     /// <summary>Remplace les données lues. À faire suivre d'un <see cref="Controler"/>.</summary>
     public void Corriger(DonneesFacture donnees)

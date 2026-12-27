@@ -23,6 +23,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
   const { etat, recharger } = useChargement(charger)
   const [retour, setRetour] = useState<Retour>(null)
   const [occupe, setOccupe] = useState(false)
+  const [importsFaits, setImportsFaits] = useState(0)
 
   const titre = useRef<HTMLHeadingElement>(null)
 
@@ -46,6 +47,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
   const importer = (fichier: File) => executer(async () => {
     const { ajoutes, misAJour } = await api.importerBons(fichier)
     recharger()
+    setImportsFaits(n => n + 1)
     return `Bons de commande : ${pluriel(ajoutes, 'ajouté')}, ${misAJour} mis à jour. Les alertes ont été recalculées.`
   })
 
@@ -82,7 +84,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
         {retour?.type === 'succes' && <p className="message succes">{retour.texte}</p>}
       </div>
 
-      <Depot onDepose={recharger} />
+      <Depot importsFaits={importsFaits} onDepose={recharger} />
 
       <nav className="filtres" aria-label="Filtrer par statut">
         {FILTRES.map(f => (
@@ -113,7 +115,7 @@ function Tableau({ factures }: { factures: FactureResume[] }) {
         <tr role="row">
           <th role="columnheader" scope="col">Fournisseur</th>
           <th role="columnheader" scope="col">Numéro</th>
-          <th role="columnheader" scope="col">Date</th>
+          <th role="columnheader" scope="col">Date de la facture</th>
           <th role="columnheader" scope="col" className="nombre">TTC</th>
           <th role="columnheader" scope="col">Alertes</th>
           <th role="columnheader" scope="col">Statut</th>
@@ -127,7 +129,7 @@ function Tableau({ factures }: { factures: FactureResume[] }) {
               <a href={lienFacture(f.id)}>{f.fournisseur ?? 'Fournisseur non lu'}</a>
             </td>
             <td role="cell" data-libelle="Numéro">{f.numero ?? '—'}</td>
-            <td role="cell" data-libelle="Date">{afficherDate(f.date)}</td>
+            <td role="cell" data-libelle="Date de la facture">{afficherDate(f.date)}</td>
             <td role="cell" data-libelle="TTC" className="nombre">{afficherMontant(f.montantTtc)}</td>
             <td role="cell" data-libelle="Alertes">
               {f.alertes.length === 0

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Factures.Application.Dtos;
 using Factures.Application.Interfaces;
 using Factures.Application.Services;
@@ -25,7 +26,8 @@ public sealed class DeposerFacture(
         try
         {
             var document = new DocumentOrigine(NettoyerNom(nomFichier), typeContenu, cle);
-            var facture = new Facture(donnees, document, horloge.GetUtcNow());
+            var empreinte = Convert.ToHexStringLower(SHA256.HashData(contenu));
+            var facture = new Facture(donnees, document, empreinte, horloge.GetUtcNow());
             factures.Ajouter(facture);
             await controleur.ActualiserAsync(facture, [], ct);
             await unitOfWork.SaveChangesAsync(ct);

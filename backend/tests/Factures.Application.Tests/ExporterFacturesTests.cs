@@ -5,7 +5,7 @@ namespace Factures.Application.Tests;
 
 public class ExporterFacturesTests
 {
-    private const string Entete = "Fournisseur;Numéro;Date;Bon de commande;HT;TVA;TTC;Validée le (UTC);Motif";
+    private const string Entete = "Fournisseur;Numéro;Date;Bon de commande;HT;TVA;TTC;Validée le;Motif";
     private readonly Scenario _s = new();
 
     private async Task<string[]> LignesAsync()
@@ -25,8 +25,21 @@ public class ExporterFacturesTests
         await _s.Rejeter.ExecuterAsync(rejetee, 0, "Erreur", Scenario.Ct);
 
         Assert.Equal(
-            [Entete, "Dupont SARL;FA-001;01/03/2026;BC-100;100,00;20,00;120,00;10/03/2026 09:30;"],
+            [Entete, "Dupont SARL;FA-001;01/03/2026;BC-100;100,00;20,00;120,00;10/03/2026 10:30;"],
             await LignesAsync());
+    }
+
+    [Theory]
+    [InlineData("2026-12-26T23:53:00Z", "2026-12-27", "27/12/2026 00:53")]
+    [InlineData("2026-07-14T22:30:00Z", "2026-07-15", "15/07/2026 00:30")]
+    [InlineData("2026-12-26T22:59:00Z", "2026-12-26", "26/12/2026 23:59")]
+    public async Task Les_dates_sont_a_l_heure_de_Paris(string utc, string jourDuFichier, string valideeLe)
+    {
+        _s.Horloge.Maintenant = DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture);
+        await _s.Valider.ExecuterAsync(await _s.DeposerAsync(), 0, null, Scenario.Ct);
+
+        Assert.Equal($"factures-validees-{jourDuFichier}.csv", (await _s.Exporter.ExecuterAsync(Scenario.Ct)).Nom);
+        Assert.Contains($";{valideeLe};", (await LignesAsync())[1]);
     }
 
     [Fact]

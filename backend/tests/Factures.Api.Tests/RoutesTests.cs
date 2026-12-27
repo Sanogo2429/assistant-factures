@@ -33,7 +33,7 @@ public class RoutesTests
         ["montantTtc"] = 120.00m
     };
 
-    private static MultipartFormDataContent Formulaire(byte[] contenu, string nom = "facture.pdf")
+    internal static MultipartFormDataContent Formulaire(byte[] contenu, string nom = "facture.pdf")
     {
         var fichier = new ByteArrayContent(contenu);
         // Type volontairement faux : l'API ne doit pas s'y fier.
@@ -41,10 +41,13 @@ public class RoutesTests
         return new MultipartFormDataContent { { fichier, "fichier", nom } };
     }
 
-    private async Task<JsonNode> DeposerAsync(JsonObject? lu = null, string nom = "facture.pdf")
+    /// <summary>Un contenu différent à chaque appel : deux fichiers identiques déclenchent une alerte.</summary>
+    internal static byte[] NouveauPdf() => [.. Pdf, .. Guid.NewGuid().ToByteArray()];
+
+    private async Task<JsonNode> DeposerAsync(JsonObject? lu = null, string nom = "facture.pdf", byte[]? contenu = null)
     {
         _api.ReponseLecture = lu ?? Lu();
-        var reponse = await _http.PostAsync("/api/factures", Formulaire(Pdf, nom));
+        var reponse = await _http.PostAsync("/api/factures", Formulaire(contenu ?? NouveauPdf(), nom));
         Assert.Equal(HttpStatusCode.Created, reponse.StatusCode);
         var facture = await JsonAsync(reponse);
         Assert.EndsWith($"/api/factures/{facture["id"]}", reponse.Headers.Location!.ToString());
@@ -83,7 +86,8 @@ public class RoutesTests
     [Fact]
     public async Task Deposer_puis_relire_la_facture_et_son_document()
     {
-        var deposee = await DeposerAsync();
+        var pdf = NouveauPdf();
+        var deposee = await DeposerAsync(contenu: pdf);
 
         var relue = await JsonAsync(await _http.GetAsync($"/api/factures/{deposee["id"]}"));
         Assert.True(JsonNode.DeepEquals(deposee, relue));
@@ -91,7 +95,7 @@ public class RoutesTests
         Assert.Equal(["BonAbsent"], TypesAlertes(relue));
 
         var document = await _http.GetAsync($"/api/factures/{deposee["id"]}/document");
-        Assert.Equal(Pdf, await document.Content.ReadAsByteArrayAsync());
+        Assert.Equal(pdf, await document.Content.ReadAsByteArrayAsync());
         Assert.Equal("application/pdf", document.Content.Headers.ContentType!.MediaType);
         Assert.Equal("nosniff", document.Headers.GetValues("X-Content-Type-Options").Single());
     }

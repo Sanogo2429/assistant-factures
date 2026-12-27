@@ -47,6 +47,9 @@ internal sealed class FausseBase : IFactureRepository, IBonCommandeRepository, I
         Task.FromResult<IReadOnlyList<Facture>>(
             [.. Factures.Where(f => f.CleFournisseur == cleFournisseur && f.CleNumero == cleNumero)]);
 
+    Task<IReadOnlyList<Facture>> IFactureRepository.ListerParEmpreinteAsync(string empreinteFichier, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Facture>>([.. Factures.Where(f => f.EmpreinteFichier == empreinteFichier)]);
+
     Task<BonCommande?> IBonCommandeRepository.ObtenirParCleAsync(string cleNumero, CancellationToken ct) =>
         Task.FromResult(Bons.SingleOrDefault(b => b.CleNumero == cleNumero));
 
@@ -93,7 +96,9 @@ internal sealed class FauxStockage : IStockageDocuments
 
 internal sealed class HorlogeFixe : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => new(2026, 3, 10, 9, 30, 0, TimeSpan.Zero);
+    public DateTimeOffset Maintenant { get; set; } = new(2026, 3, 10, 9, 30, 0, TimeSpan.Zero);
+
+    public override DateTimeOffset GetUtcNow() => Maintenant;
 }
 
 /// <summary>L'application complète, branchée sur les fausses implémentations.</summary>
@@ -116,7 +121,7 @@ internal sealed class Scenario
     public FausseBase Base { get; } = new();
     public FausseLecture Lecture { get; } = new();
     public FauxStockage Stockage { get; } = new();
-    private readonly HorlogeFixe _horloge = new();
+    public HorlogeFixe Horloge { get; } = new();
 
     public Scenario(bool avecBon = true)
     {
@@ -127,18 +132,20 @@ internal sealed class Scenario
     }
 
     private ControleurFactures Controleur => new(Base, Base);
-    public DeposerFacture Deposer => new(Lecture, Stockage, Base, Controleur, Base, _horloge);
+    public DeposerFacture Deposer => new(Lecture, Stockage, Base, Controleur, Base, Horloge);
     public ConsulterFactures Consulter => new(Base, Stockage);
     public CorrigerFacture Corriger => new(Base, Controleur, Base);
-    public ValiderFacture Valider => new(Base, Controleur, Base, _horloge);
-    public RejeterFacture Rejeter => new(Base, Controleur, Base, _horloge);
-    public ExporterFactures Exporter => new(Base, _horloge);
+    public ValiderFacture Valider => new(Base, Controleur, Base, Horloge);
+    public RejeterFacture Rejeter => new(Base, Controleur, Base, Horloge);
+    public ExporterFactures Exporter => new(Base, Horloge);
     public ImporterBonsCommande Importer => new(Base, Base, Controleur, Base);
 
-    public async Task<Guid> DeposerAsync(DonneesFacture? donnees = null)
+    /// <summary>Chaque dépôt a son propre fichier, sauf si <paramref name="contenu"/> est donné.</summary>
+    public async Task<Guid> DeposerAsync(DonneesFacture? donnees = null, byte[]? contenu = null)
     {
         Lecture.Donnees = donnees ?? Donnees;
-        return (await Deposer.ExecuterAsync("facture.pdf", Pdf, Ct)).Id;
+        contenu ??= [.. Pdf, .. Guid.NewGuid().ToByteArray()];
+        return (await Deposer.ExecuterAsync("facture.pdf", contenu, Ct)).Id;
     }
 
     public async Task<TypeAlerte[]> AlertesAsync(Guid id) =>

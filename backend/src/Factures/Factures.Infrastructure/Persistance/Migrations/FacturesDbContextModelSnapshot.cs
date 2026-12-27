@@ -82,6 +82,11 @@ namespace Factures.Infrastructure.Persistance.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("deposee_le");
 
+                    b.Property<string>("EmpreinteFichier")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("document_sha256");
+
                     b.Property<string>("Motif")
                         .HasColumnType("text")
                         .HasColumnName("motif");
@@ -163,6 +168,9 @@ namespace Factures.Infrastructure.Persistance.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("EmpreinteFichier")
+                        .HasDatabaseName("ix_factures_document_sha256");
 
                     b.HasIndex("CleFournisseur", "CleNumero")
                         .HasDatabaseName("ix_factures_fournisseur_numero");

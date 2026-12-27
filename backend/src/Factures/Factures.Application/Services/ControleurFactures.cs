@@ -9,34 +9,47 @@ namespace Factures.Application.Services;
 public sealed class ControleurFactures(IFactureRepository factures, IBonCommandeRepository bons)
 {
     /// <summary>
-    /// Contrôle la facture modifiée, et celles dont l'alerte de doublon dépend d'elle.
+    /// Contrôle la facture modifiée, et celles dont une alerte de doublon ou de fichier dépend d'elle.
     /// </summary>
     /// <param name="anciennes">Factures qui lui ressemblaient avant la modification (voir <see cref="ListerSemblablesAsync"/>).</param>
     public async Task ActualiserAsync(Facture modifiee, IReadOnlyList<Facture> anciennes, CancellationToken ct)
     {
-        // La facture modifiée est ajoutée à la main : la base ne connaît pas encore ses changements.
         var semblables = await ListerSemblablesAsync(modifiee, ct);
-        List<Facture> groupe = [.. semblables.Concat(anciennes).Append(modifiee).DistinctBy(f => f.Id)];
+        List<Facture> aControler = [.. semblables.Concat(anciennes).Append(modifiee).DistinctBy(f => f.Id)];
 
-        foreach (var facture in groupe.Where(f => f.Statut == StatutFacture.AVerifier))
+        foreach (var facture in aControler.Where(f => f.Statut == StatutFacture.AVerifier))
         {
-            // Une ancienne semblable peut avoir d'autres doublons, qui ont les mêmes clés : ils sont dans le groupe.
-            facture.Controler(new ContexteControle(
-                await TrouverBonAsync(facture, ct),
-                groupe.Any(facture.EstDoublonDe)));
+            // La facture modifiée est ajoutée à la main : la base ne connaît pas encore ses changements.
+            // Les autres sont relues pour chacune : une semblable par le fichier peut avoir un tout autre doublon.
+            var autres = (await ListerSemblablesAsync(facture, ct)).Append(modifiee);
+            facture.Controler(Contexte(facture, await TrouverBonAsync(facture, ct), autres));
         }
     }
 
     public async Task<ContexteControle> PreparerContexteAsync(Facture facture, CancellationToken ct) =>
-        new(await TrouverBonAsync(facture, ct), await EstDoublonAsync(facture, ct));
+        await PreparerContexteAsync(facture, await TrouverBonAsync(facture, ct), ct);
 
-    public async Task<bool> EstDoublonAsync(Facture facture, CancellationToken ct) =>
-        (await ListerSemblablesAsync(facture, ct)).Any(facture.EstDoublonDe);
+    /// <summary>Avec un bon déjà connu, par exemple en cours d'import et pas encore enregistré.</summary>
+    public async Task<ContexteControle> PreparerContexteAsync(Facture facture, BonCommande? bon, CancellationToken ct) =>
+        Contexte(facture, bon, await ListerSemblablesAsync(facture, ct));
 
-    public async Task<IReadOnlyList<Facture>> ListerSemblablesAsync(Facture facture, CancellationToken ct) =>
-        facture is { CleFournisseur: { } fournisseur, CleNumero: { } numero }
+    /// <summary>Factures ayant le même fournisseur et le même numéro, ou venant du même fichier.</summary>
+    public async Task<IReadOnlyList<Facture>> ListerSemblablesAsync(Facture facture, CancellationToken ct)
+    {
+        IReadOnlyList<Facture> parCles = facture is { CleFournisseur: { } fournisseur, CleNumero: { } numero }
             ? await factures.ListerParClesAsync(fournisseur, numero, ct)
             : [];
+        IReadOnlyList<Facture> parFichier = facture.EmpreinteFichier is { } empreinte
+            ? await factures.ListerParEmpreinteAsync(empreinte, ct)
+            : [];
+        return [.. parCles.Concat(parFichier).DistinctBy(f => f.Id)];
+    }
+
+    private static ContexteControle Contexte(Facture facture, BonCommande? bon, IEnumerable<Facture> autres)
+    {
+        var liste = autres.ToList();
+        return new(bon, liste.Any(facture.EstDoublonDe), facture.TrouverMemeFichier(liste));
+    }
 
     private async Task<BonCommande?> TrouverBonAsync(Facture facture, CancellationToken ct) =>
         CleComparaison.Numero(facture.Donnees.NumeroBonCommande) is { } cle
