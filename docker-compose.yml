@@ -1,5 +1,8 @@
 name: assistant-factures
 
+# Tout lancer : docker compose up -d --build     puis http://localhost:8080
+# Développer  : docker compose up -d postgres    puis F5 et « npm run dev » (voir README.md)
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -12,11 +15,80 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5434}:5432"
     volumes:
       - postgres:/var/lib/postgresql/data
+    networks: [donnees]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
       timeout: 3s
       retries: 30
 
+  # Aucun port publié : seule Factures.Api peut joindre ce service.
+  lecture:
+    build:
+      context: backend
+      target: lecture
+    environment:
+      LECTEUR: ${LECTEUR:-Local}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODELE: ${CLAUDE_MODELE:-claude-haiku-5-5}
+    networks: [lecture]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Aucun port publié non plus : le site lui transmet les appels à /api.
+  factures:
+    build:
+      context: backend
+      target: factures
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      # Une base à part : celle du développement référence des documents que ce conteneur n'a pas.
+      POSTGRES_DB: ${POSTGRES_DB}_docker
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      Lecture__Url: http://lecture:8080/
+      Documents__Dossier: /documents
+    volumes:
+      - documents:/documents
+    networks: [donnees, lecture, site]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      lecture:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/bons-commande"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  site:
+    build: frontend
+    ports:
+      # Depuis ce PC seulement : l'application n'a pas de connexion utilisateur.
+      - "127.0.0.1:${SITE_PORT:-8080}:80"
+    networks: [site]
+    depends_on:
+      factures:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+networks:
+  donnees:
+  lecture:
+  site:
+
 volumes:
   postgres:
+  documents:

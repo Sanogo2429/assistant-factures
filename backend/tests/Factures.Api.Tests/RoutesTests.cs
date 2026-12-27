@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
+using Factures.Infrastructure;
 
 namespace Factures.Api.Tests;
 
@@ -315,9 +316,10 @@ public class RoutesTests
     {
         using var dev = await _api.DemarrerAsync("Development", async api =>
         {
-            await Program.PreparerDeveloppementAsync(api);
+            await api.Services.AppliquerMigrationsAsync();
+            await Program.ChargerBonsDeTestAsync(api);
             // Un second lancement ne recharge rien.
-            await Program.PreparerDeveloppementAsync(api);
+            await Program.ChargerBonsDeTestAsync(api);
         });
 
         VerifierCodesAnnonces(JsonNode.Parse(await dev.GetStringAsync("/swagger/v1/swagger.json"))!["paths"]!.AsObject());

@@ -9,7 +9,7 @@ namespace Factures.Api.Erreurs;
 /// Transforme chaque exception en ProblemDetails. Seuls nos propres messages, écrits pour l'utilisateur,
 /// sont renvoyés. Le détail d'une erreur inattendue reste dans les journaux du serveur.
 /// </summary>
-public sealed class GestionErreurs : IExceptionHandler
+public sealed class GestionErreurs(ILogger<GestionErreurs> journal) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext http, Exception exception, CancellationToken ct)
     {
@@ -28,6 +28,17 @@ public sealed class GestionErreurs : IExceptionHandler
         if (exception is ImportInvalideException import)
         {
             probleme.Extensions["erreurs"] = import.Erreurs;
+        }
+
+        // Le journal d'ASP.NET est coupé (appsettings.json) : il traite un simple refus, comme un fichier
+        // qui n'est pas un PDF, en erreur du serveur.
+        if (probleme.Status == StatusCodes.Status500InternalServerError)
+        {
+            journal.LogError(exception, "Erreur inattendue.");
+        }
+        else if (probleme.Status == StatusCodes.Status503ServiceUnavailable)
+        {
+            journal.LogWarning(exception, "Le service de lecture ne répond pas.");
         }
 
         http.Response.StatusCode = probleme.Status!.Value;

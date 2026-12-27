@@ -7,10 +7,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Factures.Api.Tests;
 
-/// <summary>Quitter une page annule ses requêtes : c'est normal, et ne doit pas ressembler à une panne.</summary>
+/// <summary>Les journaux ne signalent en erreur que les vraies pannes.</summary>
 [Collection(CollectionApi.Nom)]
-public class AnnulationTests(ApiDemarree api)
+public class JournauxTests(ApiDemarree api)
 {
+    /// <summary>Quitter une page annule ses requêtes : c'est normal.</summary>
     [Theory]
     [InlineData("Test")]
     [InlineData("Development")]
@@ -58,6 +59,27 @@ public class AnnulationTests(ApiDemarree api)
             .Select(l => l.Texte).Distinct().ToList();
         Assert.True(erreurs.Count == 0, string.Join('\n', erreurs));
         Assert.Equal("[]", await http.GetStringAsync("/api/factures"));
+    }
+
+    [Fact]
+    public async Task Un_refus_n_est_pas_une_erreur_mais_une_panne_de_la_base_l_est()
+    {
+        var journal = new Journal();
+        // Sans migration, les tables n'existent pas : seule la liste touche à la base.
+        using var http = await api.DemarrerAsync("Test", app =>
+        {
+            app.Services.GetRequiredService<ILoggerFactory>().AddProvider(journal);
+            return Task.CompletedTask;
+        }, "--Logging:LogLevel:Default=Information", "--Logging:LogLevel:Microsoft.AspNetCore=Warning",
+           "--Logging:LogLevel:Microsoft.EntityFrameworkCore=None", 
+           "--Logging:Console:LogLevel:Default=None");
+
+        var refus = await http.PostAsync("/api/factures", RoutesTests.Formulaire([.. "pas un pdf"u8]));
+        Assert.Equal(HttpStatusCode.BadRequest, refus.StatusCode);
+        Assert.DoesNotContain(journal.Lignes, l => l.Niveau >= LogLevel.Error);
+
+        await http.GetAsync("/api/factures");
+        Assert.Single(journal.Lignes, l => l.Niveau >= LogLevel.Error && l.Texte.Contains("PostgresException"));
     }
 
     private sealed class Journal : ILoggerProvider, ILogger

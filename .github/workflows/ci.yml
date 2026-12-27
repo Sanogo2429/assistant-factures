@@ -1,0 +1,70 @@
+name: Build et tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: backend/global.json
+
+      - name: Démarrer PostgreSQL avec un mot de passe tiré au hasard
+        run: |
+          sed "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.example > .env
+          docker compose up -d --wait postgres
+
+      # Le générateur de factures utilise Windows Forms : Linux peut le compiler, pas le lancer.
+      - name: Build
+        working-directory: backend
+        run: dotnet build -c Release -p:EnableWindowsTargeting=true
+
+      - name: Tests
+        working-directory: backend
+        run: dotnet test -c Release --no-build
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lancer toute l'application
+        run: |
+          sed "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env.example > .env
+          docker compose up -d --build --wait
+      - name: Le site répond et transmet les appels à l'API
+        run: |
+          curl --fail --silent http://localhost:8080/ | grep "Assistant factures"
+          curl --fail --silent http://localhost:8080/api/factures
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs

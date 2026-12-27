@@ -1,0 +1,6 @@
+**
+!Directory.*.props
+!src/**
+**/bin
+**/obj
+**/*.user

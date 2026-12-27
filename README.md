@@ -1,96 +1,166 @@
 # Assistant factures
 
 Lit les factures fournisseurs d'une PME, les compare aux bons de commande et signale les erreurs.
-Un humain valide avant l'export.
+Un humain vérifie et valide avant l'export vers Excel.
 
-> **Projet en cours de construction.** Le lancement complet avec docker-compose arrivera à la dernière étape.
+**.NET 9 · ASP.NET Core · EF Core · PostgreSQL · React · TypeScript · Docker**
 
-## Lancer en développement
+## Le problème
 
-1. La première fois, préparez `.env` (voir « Base de données »).
-2. Démarrez PostgreSQL : `docker compose up -d postgres`.
-3. Dans Visual Studio, ouvrez `backend/AssistantFactures.sln`, choisissez **Lecture.Api** et **Factures.Api**
-   comme projets de démarrage, puis appuyez sur F5 (ports 5002 et 5001).
-4. Dans un terminal, depuis `frontend/` (Node 22.18 ou plus) :
+Dans une petite entreprise, quelqu'un recopie chaque facture dans un tableur et la compare au bon de commande.
+C'est long, et des erreurs passent : facture payée deux fois, total faux, montant différent de la commande,
+mauvais fournisseur.
 
-   ```
-   npm install
-   npm run dev
-   ```
+L'application remplit les champs à partir du document et signale ce qui ne va pas. Elle ne décide jamais seule :
+valider malgré une alerte, ou rejeter, demande d'écrire un motif.
 
-5. Ouvrez http://localhost:5173.
-
-L'adresse de l'API est dans `frontend/.env.development` (`VITE_API_URL`). Pour la changer sur votre PC seulement,
-créez `frontend/.env.development.local`. Factures.Api n'accepte que l'adresse de React réglée dans `Cors:Origine`.
-
-Autres commandes de `frontend/` : `npm test` et `npm run build`.
-
-## À savoir avant de l'utiliser
-
-**Il n'y a pas de connexion utilisateur.** Toute personne qui accède à l'application voit et valide
-tout, et on ne sait pas qui a validé une facture. N'utilisez donc que de **fausses factures**.
-
-## Base de données
-
-1. Copiez `.env.example` en `.env` et choisissez un mot de passe. Ce fichier ne va jamais dans Git.
-2. Démarrez PostgreSQL : `docker compose up -d postgres` (port 5434, accessible depuis ce PC seulement).
-
-Les tests d'Infrastructure utilisent ce PostgreSQL : ils créent leur propre base, puis la suppriment.
-
-Pour ajouter une migration, depuis `backend/` :
-
-```
-dotnet tool restore
-dotnet ef migrations add NomDeLaMigration -p src/Factures/Factures.Infrastructure -s src/Factures/Factures.Api -o Persistance/Migrations
-```
-
-## Lecture des factures
-
-- **LecteurLocal** (par défaut) lit le texte des PDF. Rien ne sort du PC. Il ne lit ni les scans ni les photos :
-  leurs champs restent vides, à compléter à la main.
-- **LecteurClaude** complète LecteurLocal avec l'API Anthropic. Il ne sert que si `.env` contient
-  **à la fois** `LECTEUR=Claude` et `ANTHROPIC_API_KEY`. L'API est payante.
-  **Il n'a été testé qu'avec des réponses simulées, jamais avec une vraie clé.**
-
-| Réglage | Documents envoyés à Anthropic |
+| Alerte | Ce qui la déclenche |
 |---|---|
-| `LECTEUR=Local` (par défaut) | **Aucun.** Rien ne quitte le PC, même si une clé existe. |
-| `LECTEUR=Claude` | Scans, photos, et PDF où LecteurLocal laisse vide un champ obligatoire (fournisseur, numéro, date, HT, TVA ou TTC). |
+| Champ manquant | Une valeur n'a pas été lue. Elle reste vide : l'application n'invente rien. |
+| Total incohérent | HT + TVA différent du TTC, à plus de 0,02 € |
+| Doublon | Même fournisseur et même numéro |
+| Fichier déjà déposé | Même fichier (empreinte SHA-256), y compris pour un scan qui n'a pas pu être lu |
+| Bon absent ou inconnu | Aucun bon sur la facture, ou numéro introuvable |
+| Mauvais fournisseur | Le bon est au nom de quelqu'un d'autre |
+| Écart de montant | Le HT ne correspond pas au bon |
 
-Les valeurs lues par LecteurLocal sont gardées, LecteurClaude remplit les vides. Si les deux se contredisent,
-le champ reste vide. Si l'API Anthropic est en panne, le dépôt est refusé et peut être refait plus tard.
+## Captures
 
-Mesurer la lecture sur les 30 fausses factures, depuis `backend/` :
+<!--
+  Enregistrez vos captures dans docs/captures/ sous ces noms, puis retirez les lignes de commentaire :
 
+![Liste des factures](docs/captures/liste.png)
+![Détail d'une facture avec une alerte](docs/captures/detail.png)
+![Affichage sur téléphone](docs/captures/telephone.png)
+-->
+
+*À venir.*
+
+## Lancer l'application
+
+Il faut Docker, rien d'autre.
+
+1. Copiez `.env.example` en `.env` et choisissez un mot de passe pour `POSTGRES_PASSWORD`.
+2. Lancez :
+
+   ```
+   docker compose up -d --build
+   ```
+
+3. Ouvrez http://localhost:8080.
+4. Importez `donnees-test/bons-commande.csv`, puis déposez les fichiers de `donnees-test/factures/`.
+
+Pour arrêter : `docker compose down`. Les données sont gardées.
+
+> **Il n'y a pas de connexion utilisateur.** N'utilisez que de fausses factures, et ne mettez pas l'application
+> en ligne telle quelle. Le site n'écoute que sur votre ordinateur.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    N([Navigateur]) --> S[Site<br/>React, nginx]
+    S -- /api --> F[Factures.Api<br/>règles, validation, export]
+    F --> P[(PostgreSQL)]
+    F --> D[/Documents déposés/]
+    F -- HTTP --> L[Lecture.Api<br/>lit le document]
+    L -. "facultatif" .-> C[API Anthropic]
 ```
-dotnet run --project outils/MesureLecture -- ../donnees-test
+
+Lecture.Api n'est joignable que par Factures.Api. Dans Factures, les dépendances vont toujours vers le domaine :
+
+```mermaid
+flowchart LR
+    Api[Factures.Api] --> App[Application<br/>cas d'usage, interfaces]
+    Infra[Infrastructure<br/>EF Core, disque, HTTP] --> App
+    App --> Dom[Domain<br/>règles métier]
+    Api -. "injection seulement" .-> Infra
 ```
 
-Résultat de LecteurLocal (un champ faux est plus grave qu'un champ vide) :
+## Choix techniques
 
-| Factures | Justes | Faux | Vides |
+- **Clean Architecture pour Factures.** Les règles métier n'ont aucune dépendance : elles se testent sans base ni
+  serveur. Lecture.Api, qui n'a ni base ni règle métier, reste un simple projet.
+- **Deux services.** La lecture peut changer ou tomber en panne sans toucher aux factures. Dans ce cas, le dépôt est
+  refusé avec un message, et rien n'est enregistré à moitié.
+- **Deux lecteurs derrière une même interface.** `LecteurLocal` lit le texte des PDF sur place. `LecteurClaude`,
+  facultatif, complète les scans et les PDF mal lus. Le texte d'une facture est traité comme une donnée, jamais
+  comme une instruction, et chaque réponse est vérifiée.
+- **Modifications simultanées.** Si deux personnes modifient la même facture, la seconde est prévenue au lieu
+  d'écraser la première (colonne `xmin` de PostgreSQL).
+- **Doublons enregistrés, pas bloqués.** L'index n'est pas unique : c'est à l'humain de trancher.
+- **Argent en `decimal`**, enregistré en `numeric(18,2)`. Un montant ambigu comme `1,234` est refusé à l'import.
+- **Fichiers.** Le type est vérifié sur le contenu, pas sur le nom, et le nom reçu ne sert jamais de chemin.
+  L'export neutralise les textes qu'Excel exécuterait comme des formules.
+- **Tests sur un vrai PostgreSQL**, pas sur une base simulée.
+- **Peu de dépendances.** Le site n'utilise que React : ni routeur, ni bibliothèque de composants.
+
+## Qualité de la lecture
+
+30 fausses factures, 3 modèles de mise en page. Les règles de `LecteurLocal` ont été écrites avec les modèles A et B
+seulement, puis figées. Le modèle C a été mis de côté pour savoir ce que donnerait une facture inconnue.
+
+| Factures | Champs justes | Champs **faux** | Champs vides |
 |---|---|---|---|
-| Modèles A et B, utilisés pour écrire les règles (18) | 100 % | 0 % | 0 % |
-| **Modèle C, jamais utilisé pour les règles (9)** | **16 %** | **0 %** | **84 %** |
-| Scans (3) | 0 % | 0 % | 100 % |
+| Modèles connus, A et B (18) | 100 % | **0 %** | 0 % |
+| **Modèle inconnu, C (9)** | **16 %** | **0 %** | **84 %** |
+| Scans (3) | 0 % | **0 %** | 100 % |
 
-Le modèle C est le seul indice de ce que donnerait une facture inconnue. N'adaptez pas les règles à ce modèle :
-son score ne voudrait plus rien dire.
+- Le 100 % montre que les règles marchent sur ce qu'elles connaissent. **Le chiffre à retenir pour un nouveau
+  fournisseur est 16 %** : la plupart des champs seraient à saisir à la main.
+- Un champ faux est plus grave qu'un champ vide, car il peut passer inaperçu. Dans le doute, le lecteur laisse donc
+  le champ vide, et une alerte le signale.
+- Ces factures sont fabriquées et peu nombreuses. Ces chiffres ne disent pas ce que donneraient de vraies factures.
+- **`LecteurClaude` n'a jamais été essayé avec une vraie clé**, seulement avec des réponses simulées. Sa qualité de
+  lecture n'est donc pas connue.
 
-L'outil lit les variables d'environnement, pas `.env`. Pour recréer les factures (Windows seulement) :
-`dotnet run --project outils/GenerateurFactures -- ../donnees-test`.
-
-## Version de .NET
-
-Le projet utilise **.NET 9**, pour rester compatible avec Visual Studio 2022 (17.13).
-.NET 9 **n'est plus supporté depuis novembre 2026** : il ne reçoit plus de correctifs de sécurité.
-Une migration vers **.NET 10** est prévue ; elle demande Visual Studio 2026.
-
-Le fichier `backend/global.json` fixe le SDK 9.0.203. Lancez les commandes `dotnet` depuis `backend/`.
+Refaire la mesure, depuis `backend/` : `dotnet run --project outils/MesureLecture -- ../donnees-test`
 
 ## Limites connues
 
-- **Pas de contrôle du cumul sur un bon de commande.** Chaque facture est comparée seule à son bon.
-  Deux factures de numéros différents, chacune du montant total du bon, passent sans alerte.
-  À l'inverse, une commande facturée en plusieurs fois donne toujours une alerte d'écart.
-- **Une décision est définitive.** Une facture validée ou rejetée ne peut être ni modifiée ni rouverte.
+- **Pas de compte utilisateur** : on ne sait pas qui a validé une facture.
+- **Pas de contrôle du cumul sur un bon.** Deux factures de numéros différents, chacune du montant total du bon,
+  passent sans alerte. À l'inverse, une commande facturée en plusieurs fois donne toujours une alerte d'écart.
+- **Une décision est définitive** : une facture validée ou rejetée ne peut être ni modifiée ni rouverte.
+- **Fichier déjà déposé** : seul un fichier identique est reconnu. La même facture scannée deux fois donne deux
+  fichiers différents. Les factures déposées avant l'ajout de ce contrôle n'ont pas d'empreinte.
+- **.NET 9 n'est plus supporté depuis novembre 2026.** Il a été choisi pour Visual Studio 2022. La migration vers
+  .NET 10 est prévue.
+
+## Développer
+
+Il faut le SDK .NET 9, Node 22.18 ou plus, et Docker.
+
+1. Démarrez PostgreSQL : `docker compose up -d postgres`.
+2. Ouvrez `backend/AssistantFactures.sln` dans Visual Studio, choisissez **Lecture.Api** et **Factures.Api** comme
+   projets de démarrage, puis F5. Swagger est sur http://localhost:5001/swagger. Les bons de test sont chargés au
+   premier lancement.
+3. Depuis `frontend/` : `npm install`, puis `npm run dev`. Le site est sur http://localhost:5173.
+
+| Action | Commande |
+|---|---|
+| Tests .NET (PostgreSQL démarré) | `dotnet test`, depuis `backend/` |
+| Tests du site | `npm test`, depuis `frontend/` |
+| Ajouter une migration, depuis `backend/` | `dotnet tool restore` puis `dotnet ef migrations add Nom -p src/Factures/Factures.Infrastructure -s src/Factures/Factures.Api -o Persistance/Migrations` |
+| Recréer les fausses factures (Windows) | `dotnet run --project outils/GenerateurFactures -- ../donnees-test`, depuis `backend/` |
+
+`backend/global.json` fixe le SDK : lancez les commandes `dotnet` depuis `backend/`. Le développement et Docker
+utilisent deux bases séparées sur le même serveur PostgreSQL.
+
+### Activer LecteurClaude
+
+Il faut **à la fois** `LECTEUR=Claude` et `ANTHROPIC_API_KEY` dans `.env`. L'API est payante. Le modèle se règle avec
+`CLAUDE_MODELE`.
+
+| Réglage | Documents envoyés à Anthropic |
+|---|---|
+| `LECTEUR=Local` (par défaut) | **Aucun**, même si une clé existe |
+| `LECTEUR=Claude` | Scans, photos, et PDF où un champ obligatoire est resté vide |
+
+Les valeurs lues sur place sont gardées. Si les deux lecteurs se contredisent, le champ reste vide.
+
+## Comment ce projet a été fait
+
+Le projet a été développé avec [Claude Code](https://claude.com/claude-code), l'assistant de programmation
+d'Anthropic. J'ai défini le besoin, l'architecture et les règles métier, validé chaque étape et testé l'application.
+Le code a été écrit par l'assistant.

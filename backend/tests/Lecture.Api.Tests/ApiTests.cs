@@ -45,6 +45,9 @@ public sealed class ApiTests : IAsyncLifetime
     [Fact]
     public async Task Un_fichier_trop_gros_est_refuse()
     {
+        // Le serveur refuse dès l'en-tête, puis coupe. Attendre son accord avant d'envoyer le contenu évite que
+        // le client échoue sur la coupure avant d'avoir lu la réponse (vu sous Linux).
+        _http.DefaultRequestHeaders.ExpectContinue = true;
         using var reponse = await EnvoyerAsync(new byte[10 * 1024 * 1024 + 1]);
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, reponse.StatusCode);
     }

@@ -17,7 +17,7 @@ public static class InjectionDependances
         services.AddDbContext<FacturesDbContext>(options => options
             .UseNpgsql(chaineConnexion)
             // EF Core écrit « erreur » même si c'est le navigateur qui a annulé pendant la connexion.
-            // Une vraie panne reste dans les journaux : l'exception y est écrite par ASP.NET.
+            // Une vraie panne reste dans les journaux : Factures.Api y écrit l'exception.
             .ConfigureWarnings(w => w.Log((RelationalEventId.ConnectionError, LogLevel.Debug))));
         services.AddScoped<IFactureRepository, FactureRepository>();
         services.AddScoped<IBonCommandeRepository, BonCommandeRepository>();

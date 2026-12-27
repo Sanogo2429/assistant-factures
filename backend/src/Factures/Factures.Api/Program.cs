@@ -11,19 +11,20 @@ using Npgsql;
 
 var app = Program.Construire(args);
 
-if (app.Environment.IsDevelopment())
+try
 {
-    try
+    await app.Services.AppliquerMigrationsAsync();
+    if (app.Environment.IsDevelopment())
     {
-        await Program.PreparerDeveloppementAsync(app);
+        await Program.ChargerBonsDeTestAsync(app);
     }
-    catch (NpgsqlException e)
-    {
-        app.Logger.LogCritical(
-            "PostgreSQL refuse la connexion ({Message}). Lancez « docker compose up -d postgres » et vérifiez .env.",
-            e.Message);
-        return 1;
-    }
+}
+catch (NpgsqlException e)
+{
+    app.Logger.LogCritical(
+        "PostgreSQL refuse la connexion ({Message}). Lancez « docker compose up -d postgres » et vérifiez .env.",
+        e.Message);
+    return 1;
 }
 
 await app.RunAsync();
@@ -128,11 +129,9 @@ public partial class Program
         return app;
     }
 
-    /// <summary>Met les tables à jour et, si aucun bon n'existe encore, charge ceux de test.</summary>
-    public static async Task PreparerDeveloppementAsync(WebApplication app)
+    /// <summary>Charge les bons de test, si aucun bon n'existe encore.</summary>
+    public static async Task ChargerBonsDeTestAsync(WebApplication app)
     {
-        await app.Services.AppliquerMigrationsAsync();
-
         await using var portee = app.Services.CreateAsyncScope();
         var bons = await portee.ServiceProvider.GetRequiredService<ConsulterBonsCommande>().ListerAsync(default);
         if (bons.Count > 0)

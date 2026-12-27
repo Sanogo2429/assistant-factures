@@ -1,5 +1,8 @@
 import type { DonneesFacture, FactureDetail, FactureResume, ResultatImport, Statut } from './types.ts'
 
+const SANS_REPONSE = 'Le serveur ne répond pas. Vérifiez que Factures.Api est démarrée, puis réessayez.'
+
+// Vide dans Docker : le site et l'API y ont la même adresse.
 const adresse = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
 
 /** Erreur dont le message peut être montré tel quel. `statut` vaut 0 si l'API n'a pas répondu. */
@@ -15,7 +18,7 @@ export class ErreurApi extends Error {
 }
 
 async function appeler(chemin: string, options?: RequestInit): Promise<Response> {
-  if (!adresse) {
+  if (adresse === undefined) {
     throw new ErreurApi("L'adresse du serveur n'est pas réglée (VITE_API_URL).", 0)
   }
 
@@ -24,9 +27,12 @@ async function appeler(chemin: string, options?: RequestInit): Promise<Response>
     reponse = await fetch(adresse + chemin, options)
   } catch (erreur) {
     if (options?.signal?.aborted) throw erreur
-    throw new ErreurApi('Le serveur ne répond pas. Vérifiez que Factures.Api est démarrée, puis réessayez.', 0)
+    throw new ErreurApi(SANS_REPONSE, 0)
   }
   if (reponse.ok) return reponse
+
+  // Dans Docker, nginx répond à la place de l'API arrêtée.
+  if (reponse.status === 502 || reponse.status === 504) throw new ErreurApi(SANS_REPONSE, 0)
 
   // Les erreurs de l'API sont des ProblemDetails, avec un message en français.
   const probleme = await reponse.json().catch(() => null) as { detail?: string; erreurs?: string[] } | null
