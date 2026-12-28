@@ -1,6 +1,5 @@
 using Factures.Application.Dtos;
 using Factures.Application.Interfaces;
-using Factures.Domain;
 
 namespace Factures.Application.CasUsage;
 
@@ -9,11 +8,8 @@ public sealed class DeposerExemple(
     IEspacesDemo espaces,
     IEspaceCourant courant,
     IExemplesDemo exemples,
-    DeposerFacture deposer,
-    ConsulterFactures consulter)
+    DeposerFacture deposer)
 {
-    private const string Correcte = "facture-01.pdf";
-
     public async Task<FactureDetailDto> ExecuterAsync(ExempleDemo exemple, CancellationToken ct)
     {
         if (!await espaces.ReserverDepotAsync(courant.Id, ct))
@@ -22,9 +18,14 @@ public sealed class DeposerExemple(
                 "Vous avez déposé le maximum de factures pour cette démo. Cliquez sur « Recommencer la démo ».");
         }
 
-        var facture = await DeposerAsync(exemple switch
+        if (exemple == ExempleDemo.Doublon)
         {
-            ExempleDemo.Correcte => Correcte,
+            // Un doublon a besoin d'un original : les deux exemplaires sont déposés.
+            await DeposerAsync("facture-01.pdf", ct);
+        }
+        return await DeposerAsync(exemple switch
+        {
+            ExempleDemo.Correcte => "facture-02.pdf",
             ExempleDemo.CalculFaux => "facture-06.pdf",
             ExempleDemo.Doublon => "facture-05.pdf",
             ExempleDemo.EcartMontant => "facture-07.pdf",
@@ -32,14 +33,6 @@ public sealed class DeposerExemple(
             ExempleDemo.Scan => "facture-04.pdf",
             _ => throw new ArgumentOutOfRangeException(nameof(exemple))
         }, ct);
-
-        if (exemple == ExempleDemo.Doublon && facture.Alertes.All(a => a.Type != TypeAlerte.Doublon))
-        {
-            // Un doublon a besoin d'un original : on l'ajoute si le visiteur ne l'a pas déjà déposé.
-            await DeposerAsync(Correcte, ct);
-            facture = await consulter.ObtenirAsync(facture.Id, ct);
-        }
-        return facture;
     }
 
     private Task<FactureDetailDto> DeposerAsync(string fichier, CancellationToken ct) =>

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { api, DEMO } from '../api/client.ts'
 import type { FactureResume, Statut } from '../api/types.ts'
 import { useChargement } from '../api/useChargement.ts'
@@ -6,6 +6,7 @@ import { BoutonFichier } from '../composants/BoutonFichier.tsx'
 import { Depot } from '../composants/Depot.tsx'
 import { Exemples } from '../composants/Exemples.tsx'
 import { Chargement, MessageErreur } from '../composants/Messages.tsx'
+import { Recommencer } from '../composants/recommencer.ts'
 import { FILTRES, lienFacture } from '../routes.ts'
 import { afficherDate, afficherInstant, LIBELLES_STATUT, pluriel } from '../utilitaires/affichage.ts'
 import { afficherMontant } from '../utilitaires/montants.ts'
@@ -19,6 +20,14 @@ const LISTE_VIDE: Record<Statut | 'toutes', string> = {
   toutes: 'Aucune facture. Déposez des factures pour commencer.',
 }
 
+const LISTE_VIDE_DEMO: typeof LISTE_VIDE = {
+  ...LISTE_VIDE,
+  AVerifier: 'Aucune facture à vérifier. Recommencez la démo pour retrouver les factures de départ, '
+    + 'ou déposez un exemple ci-dessous.',
+  toutes: 'Votre espace est vide. Recommencez la démo pour retrouver les factures de départ, '
+    + 'ou déposez un exemple ci-dessous.',
+}
+
 export function Liste({ statut }: { statut: Statut | null }) {
   const charger = useCallback((signal: AbortSignal) => api.lister(statut, signal), [statut])
   const { etat, recharger } = useChargement(charger)
@@ -26,6 +35,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
   const [occupe, setOccupe] = useState(false)
   const [importsFaits, setImportsFaits] = useState(0)
 
+  const recommencer = useContext(Recommencer)
   const titre = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -77,7 +87,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
             />
           )}
           <button type="button" aria-disabled={occupe} onClick={() => { if (!occupe) void exporter() }}>
-            Exporter les validées (CSV)
+            Exporter<span className="long"> les validées</span> (CSV)
           </button>
         </div>
       </div>
@@ -87,7 +97,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
         {retour?.type === 'succes' && <p className="message succes">{retour.texte}</p>}
       </div>
 
-      {DEMO ? <Exemples onDepose={recharger} /> : <Depot importsFaits={importsFaits} onDepose={recharger} />}
+      {!DEMO && <Depot importsFaits={importsFaits} onDepose={recharger} />}
 
       <nav className="filtres" aria-label="Filtrer par statut">
         {FILTRES.map(f => (
@@ -102,17 +112,27 @@ export function Liste({ statut }: { statut: Statut | null }) {
         </MessageErreur>
       )}
       {etat.type === 'pret' && (etat.valeur.length === 0
-        ? <p className="attente">{LISTE_VIDE[statut ?? 'toutes'].replace('Déposez des factures', DEMO ? 'Choisissez une facture d’exemple' : 'Déposez des factures')}</p>
-        : <Tableau factures={etat.valeur} />)}
+        ? (
+          <div className="attente">
+            <p>{(DEMO ? LISTE_VIDE_DEMO : LISTE_VIDE)[statut ?? 'toutes']}</p>
+            {recommencer && (statut === 'AVerifier' || statut === null) && (
+              <button type="button" className="principal" onClick={recommencer}>Recommencer la démo</button>
+            )}
+          </div>
+        )
+        : <Tableau factures={etat.valeur} statutConnu={statut !== null} />)}
+
+      {DEMO && <Exemples liste={etat} onDepose={recharger} />}
     </>
   )
 }
 
 // Les rôles sont écrits en toutes lettres : sur téléphone, le CSS transforme le tableau en fiches
 // et les navigateurs oublieraient sinon que c'est un tableau.
-function Tableau({ factures }: { factures: FactureResume[] }) {
+// Quand l'onglet donne déjà le statut, les fiches ne le répètent pas.
+function Tableau({ factures, statutConnu }: { factures: FactureResume[]; statutConnu: boolean }) {
   return (
-    <table className="factures" role="table">
+    <table className={statutConnu ? 'factures statut-connu' : 'factures'} role="table">
       <caption>{pluriel(factures.length, 'facture')}</caption>
       <thead role="rowgroup">
         <tr role="row">
@@ -131,18 +151,18 @@ function Tableau({ factures }: { factures: FactureResume[] }) {
             <td role="cell" className="fournisseur">
               <a href={lienFacture(f.id)}>{f.fournisseur ?? 'Fournisseur non lu'}</a>
             </td>
-            <td role="cell" data-libelle="Numéro">{f.numero ?? '—'}</td>
-            <td role="cell" data-libelle="Date de la facture">{afficherDate(f.date)}</td>
-            <td role="cell" data-libelle="TTC" className="nombre">{afficherMontant(f.montantTtc)}</td>
-            <td role="cell" data-libelle="Alertes">
+            <td role="cell" className={f.numero === null ? 'numero vide' : 'numero'}>{f.numero ?? '—'}</td>
+            <td role="cell" className={f.date === null ? 'date vide' : 'date'}>{afficherDate(f.date)}</td>
+            <td role="cell" className={f.montantTtc === null ? 'nombre vide' : 'nombre'}>{afficherMontant(f.montantTtc)}</td>
+            <td role="cell" className="alertes">
               {f.alertes.length === 0
-                ? 'Aucune'
+                ? <>Aucune<span className="court"> alerte</span></>
                 : <span className="etiquette alerte">{pluriel(f.alertes.length, 'alerte')}</span>}
             </td>
-            <td role="cell" data-libelle="Statut">
+            <td role="cell" className="statut">
               <span className={`etiquette ${f.statut}`}>{LIBELLES_STATUT[f.statut]}</span>
             </td>
-            <td role="cell" data-libelle="Déposée le">{afficherInstant(f.deposeeLe)}</td>
+            <td role="cell" className="deposee">{afficherInstant(f.deposeeLe)}</td>
           </tr>
         ))}
       </tbody>

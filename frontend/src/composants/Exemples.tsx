@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client.ts'
 import type { FactureDetail } from '../api/types.ts'
 import { lienFacture } from '../routes.ts'
-import { pluriel } from '../utilitaires/affichage.ts'
+import { resumerDepot } from '../utilitaires/affichage.ts'
 import { MessageErreur } from './Messages.tsx'
 
 const EXEMPLES = [
@@ -14,11 +14,31 @@ const EXEMPLES = [
   { cle: 'Scan', nom: 'Scan', description: 'Une image : les champs sont à remplir à la main.' },
 ]
 
+interface Props {
+  /** Contenu de la liste au-dessus : quand elle grandit, elle repousse le message de dépôt. */
+  liste: unknown
+  onDepose: () => void
+}
+
 /** En démo, remplace le dépôt de fichiers. */
-export function Exemples({ onDepose }: { onDepose: () => void }) {
+export function Exemples({ liste, onDepose }: Props) {
   const [enCours, setEnCours] = useState<string | null>(null)
-  const [deposee, setDeposee] = useState<{ nom: string; facture: FactureDetail } | null>(null)
+  const [deposee, setDeposee] = useState<{ cle: string; nom: string; facture: FactureDetail } | null>(null)
   const [erreur, setErreur] = useState<unknown>(null)
+
+  const resultat = useRef<HTMLDivElement>(null)
+  const listeAttendue = useRef(false)
+
+  // Le résultat s'affiche sous les exemples, parfois plus bas que l'écran.
+  useEffect(() => {
+    if (deposee || erreur !== null) resultat.current?.scrollIntoView({ block: 'nearest' })
+  }, [deposee, erreur])
+
+  useEffect(() => {
+    if (!listeAttendue.current) return
+    listeAttendue.current = false
+    resultat.current?.scrollIntoView({ block: 'nearest' })
+  }, [liste])
 
   async function deposer(cle: string, nom: string) {
     if (enCours !== null) return
@@ -26,7 +46,8 @@ export function Exemples({ onDepose }: { onDepose: () => void }) {
     setErreur(null)
     setDeposee(null)
     try {
-      setDeposee({ nom, facture: await api.deposerExemple(cle) })
+      setDeposee({ cle, nom, facture: await api.deposerExemple(cle) })
+      listeAttendue.current = true
       onDepose()
     } catch (e) {
       setErreur(e)
@@ -48,17 +69,20 @@ export function Exemples({ onDepose }: { onDepose: () => void }) {
           </li>
         ))}
       </ul>
-      <div role="status">
-        {deposee && (
-          <p className="message succes">
-            {deposee.nom} : déposée, {deposee.facture.alertes.length === 0
-              ? 'aucune alerte'
-              : pluriel(deposee.facture.alertes.length, 'alerte')}.
-            <a href={lienFacture(deposee.facture.id)}>Ouvrir la facture</a>
-          </p>
-        )}
+      <div ref={resultat} className="resultat">
+        <div role="status">
+          {deposee && (
+            <p className={deposee.facture.alertes.length > 0 ? 'message attention' : 'message succes'}>
+              {/* « Doublon » dépose l'original et sa copie. */}
+              {deposee.cle === 'Doublon'
+                ? '2 factures déposées, signalées comme doublon.'
+                : `${deposee.nom} : ${resumerDepot(deposee.facture.alertes.length)}.`}
+              <a href={lienFacture(deposee.facture.id)}>Ouvrir la facture</a>
+            </p>
+          )}
+        </div>
+        {erreur !== null && <MessageErreur erreur={erreur} />}
       </div>
-      {erreur !== null && <MessageErreur erreur={erreur} />}
     </section>
   )
 }

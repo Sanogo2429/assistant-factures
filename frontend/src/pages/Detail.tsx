@@ -4,9 +4,11 @@ import { useChargement } from '../api/useChargement.ts'
 import { Document } from '../composants/Document.tsx'
 import { Fiche } from '../composants/Fiche.tsx'
 import { Chargement, MessageErreur } from '../composants/Messages.tsx'
+import { usePetitEcran } from '../utilitaires/usePetitEcran.ts'
 
 export function Detail({ id }: { id: string }) {
   const charger = useCallback((signal: AbortSignal) => api.obtenir(id, signal), [id])
+  const petitEcran = usePetitEcran()
   const { etat, recharger, remplacer } = useChargement(charger)
 
   useEffect(() => { document.title = 'Facture - Assistant factures' }, [])
@@ -23,10 +25,16 @@ export function Detail({ id }: { id: string }) {
   }
 
   const facture = etat.valeur
+  const documentOrigine = <Document id={facture.id} nom={facture.nomFichier} type={facture.typeContenu} />
   return (
     <div className="detail">
-      <Document id={facture.id} nom={facture.nomFichier} type={facture.typeContenu} />
-      <Fiche facture={facture} onChange={remplacer} onRecharger={recharger} />
+      {!petitEcran && documentOrigine}
+      <Fiche
+        facture={facture}
+        documentIntegre={petitEcran ? documentOrigine : null}
+        onChange={remplacer}
+        onRecharger={recharger}
+      />
     </div>
   )
 }

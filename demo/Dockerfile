@@ -19,10 +19,8 @@ ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
 WORKDIR /app
 COPY --from=compilation /publie/lecture lecture/
 COPY --from=compilation /publie/factures factures/
-COPY donnees-test/bons-commande.csv exemples/
-COPY donnees-test/factures/facture-01.pdf donnees-test/factures/facture-04.pdf \
-     donnees-test/factures/facture-05.pdf donnees-test/factures/facture-06.pdf \
-     donnees-test/factures/facture-07.pdf donnees-test/factures/facture-08.pdf exemples/factures/
+COPY donnees-test/bons-commande.csv donnees-test/bonnes-reponses.json exemples/
+COPY donnees-test/factures/ exemples/factures/
 COPY demo/demarrer.sh ./
 USER $APP_UID
 ENTRYPOINT ["sh", "/app/demarrer.sh"]

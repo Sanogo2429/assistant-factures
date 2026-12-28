@@ -19,6 +19,15 @@ export function afficherInstant(instant: string): string {
   return formatInstant.format(new Date(instant))
 }
 
+export function resumerDepot(alertes: number): string {
+  return `déposée, ${alertes === 0 ? 'aucune alerte' : pluriel(alertes, 'alerte')}`
+}
+
 export function pluriel(nombre: number, singulier: string, auPluriel = `${singulier}s`): string {
   return `${nombre} ${Math.abs(nombre) < 2 ? singulier : auPluriel}`
+}
+
+/** Image de même nom que la facture d'exemple, dans public/exemples. */
+export function imageExemple(nomFichier: string): string {
+  return `/exemples/${nomFichier.replace(/\.pdf$/, '')}.webp`
 }

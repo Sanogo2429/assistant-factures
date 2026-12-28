@@ -22,6 +22,17 @@ public sealed class DeposerFacture(
 
         // Lecture d'abord : si le service ne répond pas, rien n'est enregistré et on peut redéposer.
         var donnees = await lecture.LireAsync(contenu, typeContenu, ct);
+        return await EnregistrerAsync(nomFichier, contenu, typeContenu, donnees, ct);
+    }
+
+    /// <summary>Pour un document dont les données sont déjà connues : le service de lecture n'est pas appelé.</summary>
+    public Task<FactureDetailDto> ExecuterAsync(
+        string nomFichier, byte[] contenu, DonneesFacture donnees, CancellationToken ct) =>
+        EnregistrerAsync(nomFichier, contenu, FormatFichier.Verifier(contenu), donnees, ct);
+
+    private async Task<FactureDetailDto> EnregistrerAsync(
+        string nomFichier, byte[] contenu, string typeContenu, DonneesFacture donnees, CancellationToken ct)
+    {
         var cle = await stockage.EnregistrerAsync(contenu, ct);
         try
         {

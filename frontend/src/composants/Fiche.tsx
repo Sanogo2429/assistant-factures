@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { api, ErreurApi } from '../api/client.ts'
 import type { Champ, DonneesFacture, FactureDetail } from '../api/types.ts'
@@ -12,7 +12,15 @@ import { MessageErreur } from './Messages.tsx'
 type NomChamp = keyof DonneesFacture
 type Saisie = Record<NomChamp, string>
 
-const CHAMPS: { nom: NomChamp; alerte: Champ; libelle: string; aide?: string; type: 'texte' | 'date' | 'montant' }[] = [
+interface DescriptionChamp {
+  nom: NomChamp
+  alerte: Champ
+  libelle: string
+  aide?: string
+  type: 'texte' | 'date' | 'montant'
+}
+
+const CHAMPS: DescriptionChamp[] = [
   { nom: 'fournisseur', alerte: 'Fournisseur', libelle: 'Fournisseur', type: 'texte' },
   { nom: 'numero', alerte: 'Numero', libelle: 'Numéro de facture', type: 'texte' },
   { nom: 'date', alerte: 'Date', libelle: 'Date de la facture', aide: "pas l'échéance", type: 'date' },
@@ -38,11 +46,13 @@ function versSaisie(d: DonneesFacture): Saisie {
 
 interface Props {
   facture: FactureDetail
+  /** Sur petit écran, le document se place dans la fiche, après les champs signalés. */
+  documentIntegre: ReactNode
   onChange: (facture: FactureDetail) => void
   onRecharger: () => void
 }
 
-export function Fiche({ facture, onChange, onRecharger }: Props) {
+export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props) {
   const [saisie, setSaisie] = useState(() => versSaisie(facture.donnees))
   const [erreur, setErreur] = useState<unknown>(null)
   const [conflit, setConflit] = useState<unknown>(null)
@@ -137,6 +147,41 @@ export function Fiche({ facture, onChange, onRecharger }: Props) {
   const peutDecider = !modifiee && !occupe && conflit === null
   const peutValider = peutDecider && !incomplete
 
+  // D'après les alertes du serveur, et non la saisie : un champ ne change pas de place pendant qu'on le remplit.
+  const signales = CHAMPS.filter(c => facture.alertes.some(a => a.champ === c.alerte))
+  const autres = CHAMPS.filter(c => !signales.includes(c))
+
+  const champ = (c: DescriptionChamp) => {
+    const messages = alertesDuChamp(facture.alertes, c.alerte, saisie[c.nom]).map(a => a.message)
+    const invalide = invalides.includes(c)
+    const enAlerte = messages.length > 0 || invalide
+    return (
+      <div key={c.nom} className={enAlerte ? 'champ en-alerte' : 'champ'}>
+        <label htmlFor={c.nom}>
+          {c.libelle}{c.aide && <span className="aide"> ({c.aide})</span>}
+        </label>
+        <input
+          id={c.nom}
+          type={c.type === 'date' ? 'date' : 'text'}
+          inputMode={c.type === 'montant' ? 'decimal' : undefined}
+          maxLength={c.type === 'texte' ? 200 : undefined}
+          autoComplete="off"
+          value={saisie[c.nom]}
+          readOnly={!modifiable || occupe}
+          aria-invalid={enAlerte || undefined}
+          aria-describedby={enAlerte ? `${c.nom}-messages` : undefined}
+          onChange={e => setSaisie({ ...saisie, [c.nom]: e.target.value })}
+        />
+        {enAlerte && (
+          <ul id={`${c.nom}-messages`}>
+            {invalide && <li>{MONTANT_INVALIDE}</li>}
+            {messages.map(m => <li key={m}>{m}</li>)}
+          </ul>
+        )}
+      </div>
+    )
+  }
+
   return (
     <section className="fiche">
       <a href="#/">← Retour à la liste</a>
@@ -148,6 +193,11 @@ export function Fiche({ facture, onChange, onRecharger }: Props) {
           : <span>Aucune alerte</span>}
         <span>Déposée le {afficherInstant(facture.deposeeLe)}</span>
       </p>
+      {documentIntegre !== null && (
+        <button type="button" onClick={() => document.getElementById('document')?.scrollIntoView()}>
+          Voir le document
+        </button>
+      )}
 
       <div ref={zoneMessages} tabIndex={-1} className="messages">
         {conflit !== null && (
@@ -172,36 +222,17 @@ export function Fiche({ facture, onChange, onRecharger }: Props) {
       )}
 
       <form onSubmit={e => void enregistrer(e)} noValidate>
-        {CHAMPS.map(c => {
-          const messages = alertesDuChamp(facture.alertes, c.alerte, saisie[c.nom]).map(a => a.message)
-          const invalide = invalides.includes(c)
-          const enAlerte = messages.length > 0 || invalide
-          return (
-            <div key={c.nom} className={enAlerte ? 'champ en-alerte' : 'champ'}>
-              <label htmlFor={c.nom}>
-                {c.libelle}{c.aide && <span className="aide"> ({c.aide})</span>}
-              </label>
-              <input
-                id={c.nom}
-                type={c.type === 'date' ? 'date' : 'text'}
-                inputMode={c.type === 'montant' ? 'decimal' : undefined}
-                maxLength={c.type === 'texte' ? 200 : undefined}
-                autoComplete="off"
-                value={saisie[c.nom]}
-                readOnly={!modifiable || occupe}
-                aria-invalid={enAlerte || undefined}
-                aria-describedby={enAlerte ? `${c.nom}-messages` : undefined}
-                onChange={e => setSaisie({ ...saisie, [c.nom]: e.target.value })}
-              />
-              {enAlerte && (
-                <ul id={`${c.nom}-messages`}>
-                  {invalide && <li>{MONTANT_INVALIDE}</li>}
-                  {messages.map(m => <li key={m}>{m}</li>)}
-                </ul>
-              )}
-            </div>
-          )
-        })}
+        {documentIntegre === null
+          ? CHAMPS.map(champ)
+          : (
+            <>
+              {signales.length > 0 && <h2>À vérifier en premier</h2>}
+              {signales.map(champ)}
+              {documentIntegre}
+              {signales.length > 0 && autres.length > 0 && <h2>Autres champs</h2>}
+              {autres.map(champ)}
+            </>
+          )}
 
         {modifiable && (
           <>

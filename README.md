@@ -26,15 +26,17 @@ valider malgré une alerte, ou rejeter, demande d'écrire un motif.
 
 ## Captures
 
-<!--
-  Enregistrez vos captures dans docs/captures/ sous ces noms, puis retirez les lignes de commentaire :
+Captures de la [démo](#démo-publique), avec des factures fictives.
 
-![Liste des factures](docs/captures/liste.png)
-![Détail d'une facture avec une alerte](docs/captures/detail.png)
-![Affichage sur téléphone](docs/captures/telephone.png)
--->
+![Liste des factures à vérifier : trois sont en alerte](docs/captures/liste.png)
 
-*À venir.*
+Le document est à côté des champs. L'erreur est expliquée sous le champ concerné :
+
+![Détail d'une facture dont le total est faux](docs/captures/detail.png)
+
+Sur téléphone, les champs signalés passent en premier :
+
+<img src="docs/captures/telephone.png" alt="Liste et détail sur téléphone" width="620">
 
 ## Lancer l'application
 
@@ -134,6 +136,9 @@ Avec `DEMO=true`, l'application peut être mise en ligne sans compte utilisateur
 
 - **Aucun fichier personnel.** Le visiteur choisit parmi 6 factures d'exemple. Le serveur refuse tout dépôt de
   fichier et tout import.
+- **Un espace déjà rempli.** Il contient une facture correcte, un calcul faux et un doublon. « Recommencer la démo »
+  revient à cet état. Ces 4 factures sont créées sans passer par la lecture, pour ouvrir l'espace vite ; celles que le
+  visiteur dépose sont vraiment lues.
 - **Un espace par visiteur.** Un identifiant tiré au hasard est rangé dans un cookie que les scripts ne peuvent pas
   lire. La base n'en garde que l'empreinte. Le filtre est posé dans le `DbContext`, donc aucune requête ne peut
   l'oublier, et des tests d'isolation couvrent toutes les routes.
@@ -159,6 +164,8 @@ flowchart LR
   bloquerait.
 - L'offre gratuite de Render endort l'API après 15 minutes sans visite. Le site s'affiche quand même tout de suite,
   et prévient que la démo se réveille.
+- Les iPhone n'affichent pas les PDF dans une page. Les factures d'exemple existent donc aussi en image, dans
+  `frontend/public/exemples` : elles sont à refaire si les PDF changent.
 - Les compteurs de requêtes sont en mémoire : ils repartent de zéro à chaque réveil. Ils freinent les abus, sans
   arrêter une attaque organisée.
 
@@ -195,6 +202,11 @@ Il faut **à la fois** `LECTEUR=Claude` et `ANTHROPIC_API_KEY` dans `.env`. L'AP
 | `LECTEUR=Claude` | Scans, photos, et PDF où un champ obligatoire est resté vide |
 
 Les valeurs lues sur place sont gardées. Si les deux lecteurs se contredisent, le champ reste vide.
+
+## Polices
+
+Archivo Black et DM Sans sont hébergées dans le projet, sous licence SIL Open Font. Les licences sont dans
+`frontend/src/polices`.
 
 ## Comment ce projet a été fait
 

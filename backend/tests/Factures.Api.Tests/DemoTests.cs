@@ -205,6 +205,38 @@ public class DemoTests(DemoDemarree demo) : IClassFixture<DemoDemarree>
     }
 
     [Fact]
+    public async Task L_espace_contient_deja_une_facture_correcte_un_doublon_et_un_calcul_faux()
+    {
+        // La lecture est en panne : l'ouverture n'en dépend pas.
+        demo.Serveurs.LectureEnPanne = true;
+        var visiteur = demo.NouveauVisiteur();
+        try
+        {
+            await visiteur.OuvrirAsync();
+        }
+        finally
+        {
+            demo.Serveurs.LectureEnPanne = false;
+        }
+        Assert.Equal(Initiales, await FacturesAsync(visiteur));
+
+        // Revenir sur la page ne les ajoute pas une seconde fois.
+        await visiteur.OuvrirAsync();
+        Assert.Equal(Initiales, await FacturesAsync(visiteur));
+    }
+
+    [Fact]
+    public async Task Doublon_depose_les_deux_exemplaires()
+    {
+        var visiteur = await VisiteurAsync();
+        Assert.Contains("Doublon", Alertes(await visiteur.DeposerAsync("Doublon")));
+        var factures = (await visiteur.JsonAsync("GET", "/api/factures")).AsArray()
+            .Where(f => f!["numero"]!.GetValue<string>() == "FA-1").ToList();
+        Assert.Equal(2, factures.Count);
+        Assert.All(factures, f => Assert.Contains("Doublon", Alertes(f!)));
+    }
+
+    [Fact]
     public async Task Aucun_fichier_personnel_n_est_accepte()
     {
         var visiteur = await VisiteurAsync();
@@ -214,7 +246,7 @@ public class DemoTests(DemoDemarree demo) : IClassFixture<DemoDemarree>
             Assert.Equal(HttpStatusCode.Forbidden, reponse.StatusCode);
             Assert.Contains("aucun fichier personnel", await reponse.Content.ReadAsStringAsync());
         }
-        Assert.Empty((await visiteur.JsonAsync("GET", "/api/factures")).AsArray());
+        Assert.Equal(Initiales, await FacturesAsync(visiteur));
         var inconnu = await visiteur.EnvoyerAsync("POST", "/api/demo/factures", new { exemple = "../../.env" });
         Assert.Equal(HttpStatusCode.BadRequest, inconnu.StatusCode);
     }
@@ -233,22 +265,24 @@ public class DemoTests(DemoDemarree demo) : IClassFixture<DemoDemarree>
         await visiteur.DeposerAsync();
         await visiteur.OuvrirAsync();
         Assert.Equal(cookie, visiteur.Cookie);
-        Assert.Single((await visiteur.JsonAsync("GET", "/api/factures")).AsArray());
+        Assert.Equal(Initiales.Length + 1, (await FacturesAsync(visiteur)).Length);
         Assert.Equal(0, await demo.CompterAsync(
             $"select count(*)::int as \"Value\" from espaces_demo where id::text like '%' || {cookie![^8..]} || '%'"));
     }
 
     [Fact]
-    public async Task Recommencer_efface_tout_et_l_ancien_cookie_ne_marche_plus()
+    public async Task Recommencer_revient_a_l_etat_de_depart_et_l_ancien_cookie_ne_marche_plus()
     {
         var visiteur = await VisiteurAsync();
         await visiteur.DeposerAsync();
+        var correcte = (await visiteur.JsonAsync("GET", "/api/factures")).AsArray().Single(f => f!["numero"]!.GetValue<string>() == "TV-20260045")!;
+        await visiteur.JsonAsync("POST", $"/api/factures/{correcte["id"]}/rejet", new { version = Version(await visiteur.JsonAsync("GET", $"/api/factures/{correcte["id"]}")), motif = "Essai" });
         var ancien = visiteur.Cookie;
 
         await visiteur.JsonAsync("POST", "/api/demo/recommencer");
 
         Assert.NotEqual(ancien, visiteur.Cookie);
-        Assert.Empty((await visiteur.JsonAsync("GET", "/api/factures")).AsArray());
+        Assert.Equal(Initiales, await FacturesAsync(visiteur));
         Assert.Equal(12, (await visiteur.JsonAsync("GET", "/api/bons-commande")).AsArray().Count);
         visiteur.Cookie = ancien;
         Assert.Equal(HttpStatusCode.Unauthorized, (await visiteur.EnvoyerAsync("GET", "/api/factures")).StatusCode);
@@ -273,7 +307,7 @@ public class DemoTests(DemoDemarree demo) : IClassFixture<DemoDemarree>
         Assert.Equal(0, await demo.CompterAsync($"select count(*)::int as \"Value\" from factures where fournisseur = 'PERIMEE'"));
         Assert.Equal(0, await demo.CompterAsync(
             $"select count(*)::int as \"Value\" from bons_commande b where not exists (select 1 from espaces_demo e where e.id = b.espace_id)"));
-        Assert.Single((await autre.JsonAsync("GET", "/api/factures")).AsArray());
+        Assert.Equal(Initiales.Length + 1, (await FacturesAsync(autre)).Length);
     }
 
     [Fact]
@@ -335,6 +369,14 @@ public class DemoTests(DemoDemarree demo) : IClassFixture<DemoDemarree>
         var hebergeur = demo.NouveauVisiteur();
         Assert.Equal(HttpStatusCode.OK, (await hebergeur.EnvoyerAsync("GET", "/api/sante")).StatusCode);
     }
+
+    /// <summary>Factures présentes à l'ouverture, avec leurs alertes, de la plus récente à la plus ancienne.</summary>
+    private static readonly string[] Initiales =
+        ["2026/03451 TotalIncoherent", "2026/0312 Doublon", "2026/0312 Doublon", "TV-20260045 "];
+
+    private static async Task<string[]> FacturesAsync(Visiteur visiteur) =>
+        [.. (await visiteur.JsonAsync("GET", "/api/factures")).AsArray()
+            .Select(f => $"{f!["numero"]} {string.Join(',', Alertes(f))}")];
 
     private static uint Version(JsonNode facture) => facture["version"]!.GetValue<uint>();
 

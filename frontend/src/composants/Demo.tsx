@@ -2,6 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ErreurApi } from '../api/client.ts'
 import { attendreReveil } from '../utilitaires/reveil.ts'
 import { Chargement, MessageErreur } from './Messages.tsx'
+import { Recommencer } from './recommencer.ts'
+
+const LIENS = [
+  { nom: 'Portfolio', adresse: 'https://mohamed-sanogo.vercel.app' },
+  { nom: 'GitHub', adresse: 'https://github.com/Sanogo2429' },
+  { nom: 'LinkedIn', adresse: 'https://linkedin.com/in/mohamed-ismael-sanogo' },
+]
 
 type Etat = { type: 'attente' } | { type: 'pret' } | { type: 'erreur'; erreur: unknown }
 
@@ -55,9 +62,12 @@ export function Demo({ guide, children }: { guide: boolean; children: ReactNode 
   return (
     <>
       <div className="bandeau-demo">
-        <p>Démo avec des factures fictives. Vos essais sont effacés après 24 h.</p>
+        <p>
+          <span className="long">Démo avec des factures fictives. Vos essais sont effacés après 24 h.</span>
+          <span className="court" aria-hidden="true">Démo fictive, effacée après 24 h.</span>
+        </p>
         <button type="button" aria-disabled={etat.type === 'attente'} onClick={() => void recommencer()}>
-          Recommencer la démo
+          Recommencer<span className="long"> la démo</span>
         </button>
       </div>
       <main>
@@ -65,9 +75,9 @@ export function Demo({ guide, children }: { guide: boolean; children: ReactNode 
           <section className="guide" aria-labelledby="titre-guide">
             <h2 id="titre-guide">Que faire ici ?</h2>
             <ol>
-              <li><strong>Déposez</strong> une facture d'exemple, comme « Calcul faux ».</li>
-              <li><strong>Ouvrez-la</strong> : l'erreur est signalée à côté du document. Corrigez-la, ou validez avec un motif.</li>
-              <li><strong>Exportez</strong> les factures validées, puis ouvrez le fichier dans Excel.</li>
+              <li><strong>Ouvrez</strong> une facture en alerte<span className="long"> : l'erreur est expliquée sous le champ concerné.</span></li>
+              <li><strong>Décidez</strong><span className="long"> : corrigez, validez avec un motif, ou rejetez.</span></li>
+              <li><strong>Exportez</strong><span className="long"> les factures validées, puis ouvrez le fichier dans Excel.</span></li>
             </ol>
           </section>
         )}
@@ -79,8 +89,21 @@ export function Demo({ guide, children }: { guide: boolean; children: ReactNode 
             <button type="button" onClick={() => { setEtat({ type: 'attente' }); setEssai(n => n + 1) }}>Réessayer</button>
           </MessageErreur>
         )}
-        {etat.type === 'pret' && <div key={numero}>{children}</div>}
+        {etat.type === 'pret' && (
+          <Recommencer key={numero} value={() => void recommencer()}>{children}</Recommencer>
+        )}
       </main>
+      <footer className="pied">
+        <p>
+          Conçu et piloté par Mohamed Ismael Sanogo, développé avec Claude Code. Je cherche une alternance ou un
+          stage de développeur full stack.
+        </p>
+        <ul>
+          {LIENS.map(l => (
+            <li key={l.adresse}><a href={l.adresse} target="_blank" rel="noopener">{l.nom}</a></li>
+          ))}
+        </ul>
+      </footer>
     </>
   )
 }

@@ -97,7 +97,7 @@ export function Depot({ importsFaits, onDepose }: { importsFaits: number; onDepo
         <div role="status">
           <ul className="envois">
             {envois.map(e => (
-              <li key={e.cle} className={e.etat}>
+              <li key={e.cle} className={e.alertes ? 'avec-alerte' : e.etat}>
                 <span className="nom-fichier">{e.nom}</span>
                 <span>
                   {e.etat === 'attente' && 'En attente'}
