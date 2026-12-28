@@ -3,6 +3,9 @@
 Lit les factures fournisseurs d'une PME, les compare aux bons de commande et signale les erreurs.
 Un humain vérifie et valide avant l'export vers Excel.
 
+**Démo en ligne : https://assistant-factures.vercel.app**
+Le premier chargement peut prendre environ une minute si la démo est en veille.
+
 **.NET 9 · ASP.NET Core · EF Core · PostgreSQL · React · TypeScript · Docker**
 
 ## Le problème

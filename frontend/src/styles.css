@@ -50,6 +50,8 @@ input, textarea {
   background: var(--papier); border: 2px solid var(--encre); border-radius: 0;
 }
 input[type='date'] { appearance: none; }
+/* Safari sur iPhone centre la date dans son champ. */
+input::-webkit-date-and-time-value { text-align: left; }
 input:read-only { background: #f3f3f3; border: 1px solid #8a8a8a; }
 
 .titre, .actions, .resume { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

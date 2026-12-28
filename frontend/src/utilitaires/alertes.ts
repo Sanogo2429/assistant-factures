@@ -1,4 +1,4 @@
-import type { Alerte, Champ, FactureResume } from '../api/types.ts'
+import type { Alerte, Champ, FactureResume, Statut } from '../api/types.ts'
 
 /**
  * Alertes à montrer sous un champ pendant la saisie. Dès qu'il est rempli, « … est manquant » n'est plus vrai.
@@ -8,6 +8,12 @@ export function alertesDuChamp(alertes: Alerte[], champ: Champ, saisie: string):
   const rempli = saisie.trim() !== ''
   return alertes.filter(a =>
     a.champ === champ && !(rempli && (a.type === 'ChampManquant' || a.type === 'BonAbsent')))
+}
+
+/** Une fois la facture validée ou rejetée, il n'y a plus rien à vérifier : le titre rappelle seulement les alertes. */
+export function titreSignales(statut: Statut, nombre: number): string {
+  if (statut === 'AVerifier') return 'À vérifier en premier'
+  return nombre > 1 ? 'Alertes signalées' : 'Alerte signalée'
 }
 
 /** Un dépôt peut ajouter une alerte à une facture déposée juste avant : on reprend les nombres du serveur. */

@@ -4,7 +4,7 @@ import { api, ErreurApi } from '../api/client.ts'
 import type { Champ, DonneesFacture, FactureDetail } from '../api/types.ts'
 import { saisieEnCours } from '../routes.ts'
 import { afficherInstant, LIBELLES_STATUT, pluriel } from '../utilitaires/affichage.ts'
-import { alertesDuChamp } from '../utilitaires/alertes.ts'
+import { alertesDuChamp, titreSignales } from '../utilitaires/alertes.ts'
 import { lireMontant, montantModifiable } from '../utilitaires/montants.ts'
 import { DialogueDecision, type Decision } from './DialogueDecision.tsx'
 import { MessageErreur } from './Messages.tsx'
@@ -226,7 +226,7 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
           ? CHAMPS.map(champ)
           : (
             <>
-              {signales.length > 0 && <h2>À vérifier en premier</h2>}
+              {signales.length > 0 && <h2>{titreSignales(facture.statut, facture.alertes.length)}</h2>}
               {signales.map(champ)}
               {documentIntegre}
               {signales.length > 0 && autres.length > 0 && <h2>Autres champs</h2>}
