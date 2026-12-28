@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { api, ErreurApi } from '../api/client.ts'
+import { api, DEMO, ErreurApi } from '../api/client.ts'
 import type { Champ, DonneesFacture, FactureDetail } from '../api/types.ts'
 import { saisieEnCours } from '../routes.ts'
 import { afficherInstant, LIBELLES_STATUT, pluriel } from '../utilitaires/affichage.ts'
 import { alertesDuChamp, titreSignales } from '../utilitaires/alertes.ts'
 import { lireMontant, montantModifiable } from '../utilitaires/montants.ts'
+import { estSimulable, LECTURE_SIMULEE } from '../utilitaires/simulation.ts'
 import { DialogueDecision, type Decision } from './DialogueDecision.tsx'
 import { MessageErreur } from './Messages.tsx'
 
@@ -29,6 +30,9 @@ const CHAMPS: DescriptionChamp[] = [
   { nom: 'montantTva', alerte: 'MontantTva', libelle: 'Montant TVA (€)', type: 'montant' },
   { nom: 'montantTtc', alerte: 'MontantTtc', libelle: 'Montant TTC (€)', type: 'montant' },
 ]
+
+/** Délai entre deux champs remplis par la simulation. */
+const PAUSE_SIMULATION = 400
 
 const MONTANT_INVALIDE = 'Montant non compris. Écrivez par exemple 1234,56.'
 
@@ -59,6 +63,9 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
   const [succes, setSucces] = useState('')
   const [occupe, setOccupe] = useState(false)
   const [decision, setDecision] = useState<Decision | null>(null)
+  // Simulation de la lecture par IA, en démo : rang du prochain champ à remplir.
+  const [rang, setRang] = useState<number | null>(null)
+  const [simulee, setSimulee] = useState(false)
   const zoneMessages = useRef<HTMLDivElement>(null)
   const titre = useRef<HTMLHeadingElement>(null)
 
@@ -70,12 +77,27 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
     setSaisie(versSaisie(facture.donnees))
     setConflit(null)
     setErreur(null)
+    setRang(null)
   }, [facture])
+
+  useEffect(() => {
+    if (rang === null) return
+    const minuterie = setTimeout(() => {
+      const { nom } = CHAMPS[rang]!
+      setSaisie(s => ({ ...s, [nom]: versSaisie(LECTURE_SIMULEE)[nom] }))
+      setRang(rang + 1 < CHAMPS.length ? rang + 1 : null)
+    }, PAUSE_SIMULATION)
+    return () => clearTimeout(minuterie)
+  }, [rang])
 
   const modifiable = facture.statut === 'AVerifier'
   const reference = versSaisie(facture.donnees)
   const modifiee = CHAMPS.some(c => saisie[c.nom] !== reference[c.nom])
   const invalides = CHAMPS.filter(c => c.type === 'montant' && lireMontant(saisie[c.nom]) === undefined)
+  const simulable = estSimulable(DEMO, facture.nomFichier)
+  const simulationEnCours = rang !== null
+  const dejaRemplie = CHAMPS.every(c => saisie[c.nom] === versSaisie(LECTURE_SIMULEE)[c.nom])
+  const peutSimuler = !occupe && !simulationEnCours && !dejaRemplie
   const surLeFichier = facture.alertes.filter(a => a.champ === null)
   const incomplete = facture.alertes.some(a => a.type === 'ChampManquant')
 
@@ -98,9 +120,18 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
     return true
   }
 
+  /** Remplit la saisie avec des valeurs écrites à l'avance. Rien n'est envoyé : le visiteur doit enregistrer. */
+  function simuler() {
+    if (!peutSimuler) return
+    setSucces('')
+    setSimulee(true)
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) setSaisie(versSaisie(LECTURE_SIMULEE))
+    else setRang(0)
+  }
+
   async function enregistrer(e: FormEvent) {
     e.preventDefault()
-    if (occupe || !modifiee) return
+    if (occupe || simulationEnCours || !modifiee) return
     setSucces('')
     if (invalides.length > 0) {
       document.getElementById(invalides[0]!.nom)?.focus()
@@ -144,7 +175,7 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
   const blocage = modifiee
     ? 'Enregistrez vos modifications avant de valider ou de rejeter.'
     : incomplete ? 'Complétez les champs manquants pour pouvoir valider.' : ''
-  const peutDecider = !modifiee && !occupe && conflit === null
+  const peutDecider = !modifiee && !occupe && !simulationEnCours && conflit === null
   const peutValider = peutDecider && !incomplete
 
   // D'après les alertes du serveur, et non la saisie : un champ ne change pas de place pendant qu'on le remplit.
@@ -167,7 +198,7 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
           maxLength={c.type === 'texte' ? 200 : undefined}
           autoComplete="off"
           value={saisie[c.nom]}
-          readOnly={!modifiable || occupe}
+          readOnly={!modifiable || occupe || simulationEnCours}
           aria-invalid={enAlerte || undefined}
           aria-describedby={enAlerte ? `${c.nom}-messages` : undefined}
           onChange={e => setSaisie({ ...saisie, [c.nom]: e.target.value })}
@@ -221,6 +252,23 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
         </dl>
       )}
 
+      {simulable && (modifiable || simulee) && (
+        <section className="simulation" aria-label="Simulation de la lecture par IA">
+          <span className="etiquette">Simulation</span>
+          <p>
+            Exemple préparé à l'avance. La lecture par IA est codée, mais pas encore activée dans cette démo.
+          </p>
+          {modifiable && (
+            <button type="button" aria-disabled={!peutSimuler} onClick={simuler}>
+              {simulationEnCours ? 'Simulation en cours…' : 'Simuler la lecture par IA'}
+            </button>
+          )}
+          <p role="status">
+            {simulee && !simulationEnCours && modifiee && 'Vérifiez les champs avec le document, puis cliquez sur Enregistrer.'}
+          </p>
+        </section>
+      )}
+
       <form onSubmit={e => void enregistrer(e)} noValidate>
         {documentIntegre === null
           ? CHAMPS.map(champ)
@@ -238,7 +286,7 @@ export function Fiche({ facture, documentIntegre, onChange, onRecharger }: Props
           <>
             <p className="aide" id="blocage" role="status">{blocage}</p>
             <div className="actions">
-              <button type="submit" aria-disabled={occupe || !modifiee}>
+              <button type="submit" aria-disabled={occupe || simulationEnCours || !modifiee}>
                 {occupe ? 'Enregistrement…' : 'Enregistrer'}
               </button>
               <button

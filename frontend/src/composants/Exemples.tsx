@@ -11,7 +11,7 @@ const EXEMPLES = [
   { cle: 'Doublon', nom: 'Doublon', description: 'La même facture, envoyée deux fois.' },
   { cle: 'EcartMontant', nom: 'Écart avec le bon', description: "Le montant n'est pas celui de la commande." },
   { cle: 'BonInconnu', nom: 'Bon inconnu', description: "Le bon de commande n'existe pas." },
-  { cle: 'Scan', nom: 'Scan', description: 'Une image : les champs sont à remplir à la main.' },
+  { cle: 'Scan', nom: 'Scan', description: "Une image : à remplir à la main, ou simulation de l'IA." },
 ]
 
 interface Props {

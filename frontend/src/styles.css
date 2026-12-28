@@ -144,6 +144,7 @@ dialog::backdrop { background: rgb(0 0 0 / 60%); }
 .fiche dialog form { margin-top: 0; }
 
 /* Démo publique */
+.simulation { display: grid; justify-items: start; gap: 10px; margin-top: 18px; padding: 12px 14px; border: 2px dashed var(--encre); }
 .bandeau-demo {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px;
   padding: 10px 24px; color: var(--papier); background: var(--encre);

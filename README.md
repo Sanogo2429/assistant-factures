@@ -147,6 +147,10 @@ Avec `DEMO=true`, l'application peut être mise en ligne sans compte utilisateur
   l'oublier, et des tests d'isolation couvrent toutes les routes.
 - **Des limites.** Espaces effacés après 24 h, 20 dépôts par espace, 120 requêtes par minute et par visiteur.
 - **Lecture locale seulement**, même si une clé API est présente.
+- **Une lecture par IA simulée**, pour l'exemple « Scan » uniquement. Un bouton remplit les champs avec des valeurs
+  écrites à l'avance : aucune IA n'est appelée, et une étiquette « SIMULATION » le dit à l'écran. Rien n'est
+  enregistré tant que le visiteur ne clique pas sur Enregistrer. La vraie lecture par IA (`LecteurClaude`) est codée,
+  mais testée seulement avec des réponses simulées : cet exemple ne prouve donc pas sa qualité.
 
 L'essayer sur son PC (même fichier `.env`), puis ouvrir http://localhost:8090 :
 
