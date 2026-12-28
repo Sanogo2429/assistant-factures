@@ -217,6 +217,4 @@ Archivo Black et DM Sans sont hébergées dans le projet, sous licence SIL Open 
 
 ## Comment ce projet a été fait
 
-Le projet a été développé avec [Claude Code](https://claude.com/claude-code), l'assistant de programmation
-d'Anthropic. J'ai défini le besoin, l'architecture et les règles métier, validé chaque étape et testé l'application.
-Le code a été écrit par l'assistant.
+J'ai défini le besoin, l'architecture et les règles métier, validé chaque étape et testé l'application.
