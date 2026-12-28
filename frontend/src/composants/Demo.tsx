@@ -96,7 +96,7 @@ export function Demo({ guide, children }: { guide: boolean; children: ReactNode 
       <footer className="pied">
         <p>
           Conçu et piloté par Mohamed Ismael Sanogo, développé avec Claude Code. Je cherche une alternance ou un
-          stage de développeur full stack.
+          stage en développement full stack et en intelligence artificielle.
         </p>
         <ul>
           {LIENS.map(l => (
