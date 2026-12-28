@@ -32,15 +32,17 @@ internal sealed class FactureConfiguration : IEntityTypeConfiguration<Facture>
             d.Property(x => x.MontantTtc).HasColumnName("montant_ttc");
         });
 
+        facture.Property<Guid>(FacturesDbContext.EspaceId).HasColumnName("espace_id");
         facture.Property(f => f.CleFournisseur).HasColumnName("cle_fournisseur");
         facture.Property(f => f.CleNumero).HasColumnName("cle_numero");
         // Volontairement non unique : un doublon est enregistré, avec son alerte.
-        facture.HasIndex(f => new { f.CleFournisseur, f.CleNumero })
+        facture.HasIndex(FacturesDbContext.EspaceId, nameof(Facture.CleFournisseur), nameof(Facture.CleNumero))
             .HasDatabaseName("ix_factures_fournisseur_numero");
 
         // Non unique non plus : le même fichier redéposé est enregistré, avec son alerte.
         facture.Property(f => f.EmpreinteFichier).HasColumnName("document_sha256").HasMaxLength(64);
-        facture.HasIndex(f => f.EmpreinteFichier).HasDatabaseName("ix_factures_document_sha256");
+        facture.HasIndex(FacturesDbContext.EspaceId, nameof(Facture.EmpreinteFichier))
+            .HasDatabaseName("ix_factures_document_sha256");
 
         facture.Property(f => f.Statut).HasColumnName("statut").HasConversion<string>().HasMaxLength(20);
         facture.Property(f => f.Motif).HasColumnName("motif");

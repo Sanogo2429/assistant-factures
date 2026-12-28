@@ -1,9 +1,11 @@
 using Factures.Application.Interfaces;
+using Factures.Infrastructure.Demo;
 using Factures.Infrastructure.Persistance;
 using Factures.Infrastructure.Stockage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 
 namespace Factures.Infrastructure;
@@ -22,7 +24,19 @@ public static class InjectionDependances
         services.AddScoped<IFactureRepository, FactureRepository>();
         services.AddScoped<IBonCommandeRepository, BonCommandeRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
+        services.AddScoped<IEspaceCourant>(_ => new EspaceCourant(obligatoire: false));
         services.AddSingleton<IStockageDocuments>(new StockageDisque(dossierDocuments));
+        return services;
+    }
+
+    /// <summary>À appeler ensuite, en démo seulement : un espace par visiteur, et aucun fichier écrit sur le disque.</summary>
+    public static IServiceCollection AjouterDemo(this IServiceCollection services, string dossierExemples)
+    {
+        var exemples = new ExemplesDemo(dossierExemples);
+        services.AddScoped<IEspacesDemo, EspacesDemo>();
+        services.AddSingleton<IExemplesDemo>(exemples);
+        services.Replace(ServiceDescriptor.Scoped<IEspaceCourant>(_ => new EspaceCourant(obligatoire: true)));
+        services.Replace(ServiceDescriptor.Singleton<IStockageDocuments>(exemples));
         return services;
     }
 

@@ -1,0 +1,28 @@
+# API de la démo sur Render (offre gratuite). Le site est sur Vercel, la base sur Neon.
+# Les valeurs « sync: false » sont demandées par Render à la création : elles ne vont jamais dans Git.
+services:
+  - type: web
+    name: assistant-factures-demo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./demo/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/sante
+    # Chaque mise en ligne se décide à la main.
+    autoDeployTrigger: "off"
+    envVars:
+      - key: DEMO
+        value: "true"
+      - key: LECTEUR
+        value: Local
+      - key: POSTGRES_SSL
+        value: VerifyFull
+      - key: POSTGRES_HOST
+        sync: false
+      - key: POSTGRES_DB
+        sync: false
+      - key: POSTGRES_USER
+        sync: false
+      - key: POSTGRES_PASSWORD
+        sync: false

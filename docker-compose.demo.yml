@@ -1,0 +1,51 @@
+name: assistant-factures-demo
+
+# Essayer la démo publique sur ce PC : docker compose -f docker-compose.demo.yml up -d --build
+# puis http://localhost:8090. Tout effacer : la même commande avec « down ».
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Choisissez un mot de passe dans .env}
+      POSTGRES_DB: demo
+    # En mémoire : rien n'est gardé.
+    tmpfs: /var/lib/postgresql/data
+    networks: [donnees]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U demo -d demo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Le même conteneur que sur Render, avec les mêmes limites de mémoire et de processeur.
+  factures:
+    build:
+      context: .
+      dockerfile: demo/Dockerfile
+    environment:
+      PORT: 8080
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    mem_limit: 512m
+    cpus: ${DEMO_CPUS:-0.1}
+    networks: [donnees, site]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  site:
+    build:
+      context: frontend
+      args:
+        VITE_DEMO: "true"
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-8090}:80"
+    networks: [site]
+
+networks:
+  donnees:
+  site:

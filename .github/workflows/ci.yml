@@ -65,6 +65,11 @@ jobs:
         run: |
           curl --fail --silent http://localhost:8080/ | grep "Assistant factures"
           curl --fail --silent http://localhost:8080/api/factures
+      - name: Lancer la démo publique
+        run: |
+          DEMO_CPUS=1 docker compose -f docker-compose.demo.yml up -d --build
+          for i in $(seq 30); do curl --fail --silent http://localhost:8090/api/sante && break; sleep 2; done
+          curl --fail --silent -X POST http://localhost:8090/api/demo/espace
       - name: Journaux en cas d'échec
         if: failure()
-        run: docker compose logs
+        run: docker compose logs; docker compose -f docker-compose.demo.yml logs

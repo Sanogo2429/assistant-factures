@@ -18,6 +18,11 @@ public sealed record OptionsLecture(bool ClaudeChoisi, string? CleApi, string Mo
             var v when v.Equals("Claude", StringComparison.OrdinalIgnoreCase) => true,
             var v => throw new InvalidOperationException($"LECTEUR vaut « {v} » : choisissez Local ou Claude.")
         };
+        // La démo est publique : aucun document ne part à l'extérieur, même si une clé traîne dans la configuration.
+        if ("true".Equals(Lire("DEMO"), StringComparison.OrdinalIgnoreCase))
+        {
+            return new(ClaudeChoisi: false, CleApi: null, ModeleParDefaut);
+        }
         return new(choisi, Lire("ANTHROPIC_API_KEY"), Lire("CLAUDE_MODELE") ?? ModeleParDefaut);
 
         string? Lire(string nom) => string.IsNullOrWhiteSpace(variable(nom)) ? null : variable(nom)!.Trim();

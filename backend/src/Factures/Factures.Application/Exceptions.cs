@@ -16,3 +16,6 @@ public sealed class ImportInvalideException(IReadOnlyList<string> erreurs)
 {
     public IReadOnlyList<string> Erreurs { get; } = erreurs;
 }
+
+/// <summary>Le visiteur de la démo a atteint une limite.</summary>
+public sealed class LimiteDemoException(string message) : Exception(message);

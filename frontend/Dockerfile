@@ -5,6 +5,8 @@ RUN npm ci
 COPY . .
 # Vide : le site et l'API ont la même adresse, nginx transmet /api à Factures.Api.
 ENV VITE_API_URL=
+# « true » pour la démo publique.
+ARG VITE_DEMO=
 RUN npm run build
 
 FROM nginx:1.29-alpine

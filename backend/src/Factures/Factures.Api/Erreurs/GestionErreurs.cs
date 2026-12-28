@@ -21,6 +21,7 @@ public sealed class GestionErreurs(ILogger<GestionErreurs> journal) : IException
             RegleMetierException or FichierRefuseException or ImportInvalideException =>
                 Probleme(StatusCodes.Status400BadRequest, exception.Message),
             IntrouvableException => Probleme(StatusCodes.Status404NotFound, exception.Message),
+            LimiteDemoException => Probleme(StatusCodes.Status429TooManyRequests, exception.Message),
             LectureIndisponibleException => Probleme(StatusCodes.Status503ServiceUnavailable, exception.Message),
             _ => Probleme(StatusCodes.Status500InternalServerError,
                 "Une erreur inattendue s'est produite. Réessayez plus tard.")
@@ -52,11 +53,14 @@ public sealed class GestionErreurs(ILogger<GestionErreurs> journal) : IException
     public static string Titre(int statut) => statut switch
     {
         400 => "Donnée invalide",
+        401 => "Espace de démo expiré",
+        403 => "Action non permise",
         404 => "Introuvable",
         405 => "Action non permise à cette adresse",
         409 => "Modification impossible",
         413 => "Envoi trop volumineux",
         415 => "Format de données non accepté",
+        429 => "Limite atteinte",
         503 => "Lecture indisponible",
         >= 500 => "Erreur du serveur",
         _ => "Demande refusée"

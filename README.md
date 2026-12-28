@@ -53,7 +53,8 @@ Il faut Docker, rien d'autre.
 Pour arrêter : `docker compose down`. Les données sont gardées.
 
 > **Il n'y a pas de connexion utilisateur.** N'utilisez que de fausses factures, et ne mettez pas l'application
-> en ligne telle quelle. Le site n'écoute que sur votre ordinateur.
+> en ligne telle quelle. Le site n'écoute que sur votre ordinateur. Pour une version publique, voir
+> [Démo publique](#démo-publique).
 
 ## Architecture
 
@@ -126,6 +127,42 @@ Refaire la mesure, depuis `backend/` : `dotnet run --project outils/MesureLectur
   fichiers différents. Les factures déposées avant l'ajout de ce contrôle n'ont pas d'empreinte.
 - **.NET 9 n'est plus supporté depuis novembre 2026.** Il a été choisi pour Visual Studio 2022. La migration vers
   .NET 10 est prévue.
+
+## Démo publique
+
+Avec `DEMO=true`, l'application peut être mise en ligne sans compte utilisateur :
+
+- **Aucun fichier personnel.** Le visiteur choisit parmi 6 factures d'exemple. Le serveur refuse tout dépôt de
+  fichier et tout import.
+- **Un espace par visiteur.** Un identifiant tiré au hasard est rangé dans un cookie que les scripts ne peuvent pas
+  lire. La base n'en garde que l'empreinte. Le filtre est posé dans le `DbContext`, donc aucune requête ne peut
+  l'oublier, et des tests d'isolation couvrent toutes les routes.
+- **Des limites.** Espaces effacés après 24 h, 20 dépôts par espace, 120 requêtes par minute et par visiteur.
+- **Lecture locale seulement**, même si une clé API est présente.
+
+L'essayer sur son PC (même fichier `.env`), puis ouvrir http://localhost:8090 :
+
+```
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+Elle est prévue pour trois offres gratuites :
+
+```mermaid
+flowchart LR
+    N([Navigateur]) --> V[Vercel<br/>site]
+    V -- "/api, même adresse" --> R[Render, un seul conteneur<br/>Factures.Api et Lecture.Api]
+    R --> B[(Neon<br/>PostgreSQL)]
+```
+
+- Pour le navigateur, le site et l'API ont la même adresse. Le cookie n'est donc pas un cookie tiers, que Safari
+  bloquerait.
+- L'offre gratuite de Render endort l'API après 15 minutes sans visite. Le site s'affiche quand même tout de suite,
+  et prévient que la démo se réveille.
+- Les compteurs de requêtes sont en mémoire : ils repartent de zéro à chaque réveil. Ils freinent les abus, sans
+  arrêter une attaque organisée.
+
+Les réglages sont dans `render.yaml`, `frontend/vercel.json` et `demo/`. Les accès à la base se saisissent dans Render.
 
 ## Développer
 

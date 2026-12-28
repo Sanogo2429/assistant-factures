@@ -34,6 +34,10 @@ namespace Factures.Infrastructure.Persistance.Migrations
                         .HasColumnType("text")
                         .HasColumnName("cle_numero");
 
+                    b.Property<Guid>("EspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("espace_id");
+
                     b.Property<string>("Fournisseur")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -53,7 +57,7 @@ namespace Factures.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CleNumero")
+                    b.HasIndex("EspaceId", "CleNumero")
                         .IsUnique()
                         .HasDatabaseName("ux_bons_commande_numero");
 
@@ -86,6 +90,10 @@ namespace Factures.Infrastructure.Persistance.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
                         .HasColumnName("document_sha256");
+
+                    b.Property<Guid>("EspaceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("espace_id");
 
                     b.Property<string>("Motif")
                         .HasColumnType("text")
@@ -169,13 +177,35 @@ namespace Factures.Infrastructure.Persistance.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EmpreinteFichier")
+                    b.HasIndex("EspaceId", "EmpreinteFichier")
                         .HasDatabaseName("ix_factures_document_sha256");
 
-                    b.HasIndex("CleFournisseur", "CleNumero")
+                    b.HasIndex("EspaceId", "CleFournisseur", "CleNumero")
                         .HasDatabaseName("ix_factures_fournisseur_numero");
 
                     b.ToTable("factures", (string)null);
+                });
+
+            modelBuilder.Entity("Factures.Infrastructure.Demo.EspaceEnregistre", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreeLe")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cree_le");
+
+                    b.Property<int>("Depots")
+                        .HasColumnType("integer")
+                        .HasColumnName("depots");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreeLe")
+                        .HasDatabaseName("ix_espaces_demo_cree_le");
+
+                    b.ToTable("espaces_demo", (string)null);
                 });
 #pragma warning restore 612, 618
         }

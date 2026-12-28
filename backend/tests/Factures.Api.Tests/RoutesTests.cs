@@ -355,7 +355,7 @@ public class RoutesTests
                 "GET /api/factures/{id} : 200 404 500",
                 "GET /api/factures/{id}/document : 200 404 500",
                 "POST /api/bons-commande/import : 200 400 409 500",
-                "POST /api/factures : 201 400 500 503",
+                "POST /api/factures : 201 400 409 500 503",
                 "POST /api/factures/{id}/rejet : 200 400 404 409 500",
                 "POST /api/factures/{id}/validation : 200 400 404 409 500",
                 "PUT /api/factures/{id} : 200 400 404 409 500"

@@ -26,6 +26,14 @@ public class ChoixLecteurTests
         Assert.Equal(actif, Options(lecteur, cle).ClaudeActif);
 
     [Fact]
+    public void En_demo_Claude_est_impossible_meme_avec_une_cle()
+    {
+        var options = OptionsLecture.Depuis(nom => nom switch { "DEMO" => "true", "LECTEUR" => "Claude", _ => "cle" });
+        Assert.False(options.ClaudeActif);
+        Assert.Null(options.CleApi);
+    }
+
+    [Fact]
     public void Le_modele_est_reglable()
     {
         Assert.Equal("claude-haiku-5-5", Options("Claude", "cle").Modele);

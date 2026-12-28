@@ -1,3 +1,4 @@
+using Factures.Api.Demo;
 using Factures.Api.Erreurs;
 using Factures.Application.CasUsage;
 using Factures.Application.Dtos;
@@ -36,8 +37,10 @@ public sealed class FacturesController : ControllerBase
     }
 
     [HttpPost]
+    [InterditEnDemo]
     [ProducesResponseType<FactureDetailDto>(StatusCodes.Status201Created)]
     [Probleme(400)]
+    [Probleme(409)]
     [Probleme(503)]
     public async Task<ActionResult<FactureDetailDto>> Deposer(
         [FromServices] DeposerFacture deposer, IFormFile fichier, CancellationToken ct)

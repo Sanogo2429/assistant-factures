@@ -1,9 +1,14 @@
 import type { DonneesFacture, FactureDetail, FactureResume, ResultatImport, Statut } from './types.ts'
 
-const SANS_REPONSE = 'Le serveur ne répond pas. Vérifiez que Factures.Api est démarrée, puis réessayez.'
+/** Version publique du site, construite avec VITE_DEMO=true. */
+export const DEMO = import.meta.env.VITE_DEMO === 'true'
 
-// Vide dans Docker : le site et l'API y ont la même adresse.
-const adresse = import.meta.env.VITE_API_URL?.replace(/\/+$/, '')
+const SANS_REPONSE = DEMO
+  ? 'La démo ne répond pas. Réessayez dans une minute.'
+  : 'Le serveur ne répond pas. Vérifiez que Factures.Api est démarrée, puis réessayez.'
+
+// Vide dans Docker et sur Vercel : le site et l'API y ont la même adresse.
+const adresse = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
 
 /** Erreur dont le message peut être montré tel quel. `statut` vaut 0 si l'API n'a pas répondu. */
 export class ErreurApi extends Error {
@@ -18,10 +23,6 @@ export class ErreurApi extends Error {
 }
 
 async function appeler(chemin: string, options?: RequestInit): Promise<Response> {
-  if (adresse === undefined) {
-    throw new ErreurApi("L'adresse du serveur n'est pas réglée (VITE_API_URL).", 0)
-  }
-
   let reponse: Response
   try {
     reponse = await fetch(adresse + chemin, options)
@@ -31,7 +32,7 @@ async function appeler(chemin: string, options?: RequestInit): Promise<Response>
   }
   if (reponse.ok) return reponse
 
-  // Dans Docker, nginx répond à la place de l'API arrêtée.
+  // Dans Docker et sur Vercel, un intermédiaire répond à la place de l'API arrêtée ou endormie.
   if (reponse.status === 502 || reponse.status === 504) throw new ErreurApi(SANS_REPONSE, 0)
 
   // Les erreurs de l'API sont des ProblemDetails, avec un message en français.
@@ -76,6 +77,13 @@ export const api = {
 
   rejeter: (id: string, version: number, motif: string) =>
     json<FactureDetail>(`/api/factures/${id}/rejet`, corpsJson('POST', { version, motif })),
+
+  /** En démo : ouvre l'espace du visiteur, ou retrouve le sien. Le serveur pose un cookie. */
+  ouvrirDemo: (signal: AbortSignal) => json<unknown>('/api/demo/espace', { method: 'POST', signal }),
+
+  recommencerDemo: () => json<unknown>('/api/demo/recommencer', { method: 'POST' }),
+
+  deposerExemple: (exemple: string) => json<FactureDetail>('/api/demo/factures', corpsJson('POST', { exemple })),
 
   importerBons: (fichier: File) => json<ResultatImport>('/api/bons-commande/import', envoiFichier(fichier)),
 

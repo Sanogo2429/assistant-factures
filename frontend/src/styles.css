@@ -143,3 +143,15 @@ dialog::backdrop { background: rgb(0 0 0 / 45%); }
   .factures td[data-libelle]::before { content: attr(data-libelle); color: var(--texte-doux); }
   .fournisseur a { padding: 6px 0; font-size: 1.05rem; text-align: left; }
 }
+
+/* Démo publique */
+.bandeau-demo {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
+  padding: 8px 20px; color: var(--alerte); background: var(--alerte-fond); border-bottom: 1px solid #e3b878;
+}
+.guide { margin-bottom: 20px; }
+.guide ol { margin: 6px 0 0; padding-left: 22px; }
+.exemples { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-top: 10px; padding: 0; list-style: none; }
+.exemples button { display: grid; align-content: start; gap: 2px; width: 100%; height: 100%; padding: 10px 14px; font-weight: 400; text-align: left; }
+.exemples strong { font-weight: 600; }
+.exemples span { color: var(--texte-doux); }

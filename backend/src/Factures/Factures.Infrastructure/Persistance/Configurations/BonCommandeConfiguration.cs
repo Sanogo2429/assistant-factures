@@ -16,7 +16,8 @@ internal sealed class BonCommandeConfiguration : IEntityTypeConfiguration<BonCom
         bon.Property(b => b.Fournisseur).HasColumnName("fournisseur").HasMaxLength(Saisie.LongueurMax);
         bon.Property(b => b.MontantHt).HasColumnName("montant_ht");
 
-        // Unique, contrairement aux factures : un numéro désigne un seul bon.
-        bon.HasIndex(b => b.CleNumero).IsUnique().HasDatabaseName("ux_bons_commande_numero");
+        // Unique, contrairement aux factures : dans un espace, un numéro désigne un seul bon.
+        bon.Property<Guid>(FacturesDbContext.EspaceId).HasColumnName("espace_id");
+        bon.HasIndex(FacturesDbContext.EspaceId, nameof(BonCommande.CleNumero)).IsUnique().HasDatabaseName("ux_bons_commande_numero");
     }
 }

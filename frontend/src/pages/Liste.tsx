@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api } from '../api/client.ts'
+import { api, DEMO } from '../api/client.ts'
 import type { FactureResume, Statut } from '../api/types.ts'
 import { useChargement } from '../api/useChargement.ts'
 import { BoutonFichier } from '../composants/BoutonFichier.tsx'
 import { Depot } from '../composants/Depot.tsx'
+import { Exemples } from '../composants/Exemples.tsx'
 import { Chargement, MessageErreur } from '../composants/Messages.tsx'
 import { FILTRES, lienFacture } from '../routes.ts'
 import { afficherDate, afficherInstant, LIBELLES_STATUT, pluriel } from '../utilitaires/affichage.ts'
@@ -67,12 +68,14 @@ export function Liste({ statut }: { statut: Statut | null }) {
       <div className="titre">
         <h1 ref={titre} tabIndex={-1}>Factures</h1>
         <div className="actions">
-          <BoutonFichier
-            libelle="Importer des bons (CSV)"
-            accepte=".csv"
-            occupe={occupe}
-            onChoisir={([fichier]) => void importer(fichier!)}
-          />
+          {!DEMO && (
+            <BoutonFichier
+              libelle="Importer des bons (CSV)"
+              accepte=".csv"
+              occupe={occupe}
+              onChoisir={([fichier]) => void importer(fichier!)}
+            />
+          )}
           <button type="button" aria-disabled={occupe} onClick={() => { if (!occupe) void exporter() }}>
             Exporter les validées (CSV)
           </button>
@@ -84,7 +87,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
         {retour?.type === 'succes' && <p className="message succes">{retour.texte}</p>}
       </div>
 
-      <Depot importsFaits={importsFaits} onDepose={recharger} />
+      {DEMO ? <Exemples onDepose={recharger} /> : <Depot importsFaits={importsFaits} onDepose={recharger} />}
 
       <nav className="filtres" aria-label="Filtrer par statut">
         {FILTRES.map(f => (
@@ -99,7 +102,7 @@ export function Liste({ statut }: { statut: Statut | null }) {
         </MessageErreur>
       )}
       {etat.type === 'pret' && (etat.valeur.length === 0
-        ? <p className="attente">{LISTE_VIDE[statut ?? 'toutes']}</p>
+        ? <p className="attente">{LISTE_VIDE[statut ?? 'toutes'].replace('Déposez des factures', DEMO ? 'Choisissez une facture d’exemple' : 'Déposez des factures')}</p>
         : <Tableau factures={etat.valeur} />)}
     </>
   )

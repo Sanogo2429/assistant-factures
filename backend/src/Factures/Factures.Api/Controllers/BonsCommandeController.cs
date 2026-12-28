@@ -1,3 +1,4 @@
+using Factures.Api.Demo;
 using Factures.Api.Erreurs;
 using Factures.Application.CasUsage;
 using Factures.Application.Dtos;
@@ -17,6 +18,7 @@ public sealed class BonsCommandeController : ControllerBase
         consulter.ListerAsync(ct);
 
     [HttpPost("import")]
+    [InterditEnDemo]
     [ProducesResponseType<ResultatImportDto>(StatusCodes.Status200OK)]
     [Probleme(400)]
     [Probleme(409)]

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { DEMO } from './api/client.ts'
+import { Demo } from './composants/Demo.tsx'
 import { Detail } from './pages/Detail.tsx'
 import { Liste } from './pages/Liste.tsx'
 import { lireRoute, saisieEnCours } from './routes.ts'
@@ -22,16 +24,18 @@ export function App() {
     return () => window.removeEventListener('hashchange', suivre)
   }, [])
 
+  const page = route.page === 'detail'
+    ? <Detail key={route.id} id={route.id} />
+    : <Liste statut={route.statut} />
+
   return (
     <>
       <header className="entete">
         <a href="#/">Assistant factures</a>
       </header>
-      <main>
-        {route.page === 'detail'
-          ? <Detail key={route.id} id={route.id} />
-          : <Liste statut={route.statut} />}
-      </main>
+      {DEMO
+        ? <Demo guide={route.page === 'liste'}>{page}</Demo>
+        : <main>{page}</main>}
     </>
   )
 }

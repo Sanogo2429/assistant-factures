@@ -10,5 +10,6 @@ namespace Factures.Infrastructure.Persistance;
 internal sealed class FacturesDbContextFactory : IDesignTimeDbContextFactory<FacturesDbContext>
 {
     public FacturesDbContext CreateDbContext(string[] args) =>
-        new(new DbContextOptionsBuilder<FacturesDbContext>().UseNpgsql().Options);
+        new(new DbContextOptionsBuilder<FacturesDbContext>().UseNpgsql().Options,
+            new EspaceCourant(obligatoire: false));
 }

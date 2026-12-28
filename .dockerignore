@@ -1,0 +1,10 @@
+# Sert seulement à demo/Dockerfile. Tout est exclu, sauf ce dont la démo a besoin.
+**
+!backend/Directory.*.props
+!backend/src/**
+!demo/demarrer.sh
+!donnees-test/bons-commande.csv
+!donnees-test/factures/facture-0?.pdf
+**/bin
+**/obj
+**/*.user
